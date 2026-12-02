@@ -41,6 +41,21 @@ body {
     line-height: 1em;
 }
 
+/* 主菜单语言下拉：Semantic 默认把垂直菜单中的子菜单弹到侧边（left: 100%），
+   但侧边栏自身的 overflow 会裁剪掉超出的部分，导致点击后看不到语言选项；
+   这里改为在侧边栏内部就地向上浮层展开 */
+#main-menu-language-dropdown .menu {
+    left: 0em;
+    right: auto;
+    top: auto;
+    bottom: 100%;
+    width: 100%;
+    min-width: 100%;
+    margin: 0em;
+    z-index: 10;
+    border-radius: 0.28571429rem 0.28571429rem 0em 0em;
+}
+
 #main-menu .app-title .image {
     float: left;
     margin-right: 10px;

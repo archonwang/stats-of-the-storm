@@ -11,6 +11,8 @@ class HeroesTalents {
     this._heroImgPath = path + '/images/heroes';
     this._talentImgPath = path + '/images/talents';
     this._missingPath = extra + '/deleted_talents.json';
+    // 合并英雄数据 bundle（由 scripts/build-hero-talents-bundle.js 生成）
+    this._bundlePath = path + '/bundle.json';
 
     this.loadData();
   }
@@ -22,6 +24,7 @@ class HeroesTalents {
     this._roles = {};
     this._heroAttr = {};
     this._lcAttr = {};
+    this._heroUnit = {};
 
     // extra data
     // load this first in case it gets overwritten
@@ -34,11 +37,34 @@ class HeroesTalents {
 
     let files = fs.readdirSync(this._heroPath);
 
-    for (let i = 0; i < files.length; i++) {
-      let file = this._heroPath + '/' + files[i];
+    // 启动优化：优先读取合并 bundle（1 次 IO），文件数与 bundle 不符（数据已更新未重新打包）时回退逐个读取
+    let heroDataList = null;
+    if (fs.existsSync(this._bundlePath)) {
+      try {
+        let bundle = JSON.parse(fs.readFileSync(this._bundlePath));
+        if (bundle.fileCount === files.length && Array.isArray(bundle.heroes)) {
+          heroDataList = bundle.heroes;
+          console.log('loading heroes from bundle (' + heroDataList.length + ' heroes)');
+        } else {
+          console.log('hero bundle out of date, falling back to per-file loading');
+        }
+      } catch (e) {
+        console.log('failed to load hero bundle, falling back to per-file loading');
+      }
+    }
 
-      console.log('loading ' + file + ' (' + (i + 1) + '/' + files.length + ')');
-      let data = JSON.parse(fs.readFileSync(file)); // eslint-disable-line global-require
+    if (heroDataList === null) {
+      heroDataList = [];
+      for (let i = 0; i < files.length; i++) {
+        let file = this._heroPath + '/' + files[i];
+
+        console.log('loading ' + file + ' (' + (i + 1) + '/' + files.length + ')');
+        heroDataList.push(JSON.parse(fs.readFileSync(file))); // eslint-disable-line global-require
+      }
+    }
+
+    for (let i = 0; i < heroDataList.length; i++) {
+      let data = heroDataList[i];
 
       // sort everything, some data is replicated but that's ok
 
@@ -53,6 +79,7 @@ class HeroesTalents {
       this._heroes[data.name] = data;
       this._heroAttr[data.attributeId] = data.name;
       this._lcAttr[data.attributeId.toLowerCase()] = data.name;
+      if (data.cUnitId) this._heroUnit[data.cUnitId] = data.name;
 
       for (let tier in data.talents) {
         for (let t in data.talents[tier]) {
@@ -117,6 +144,14 @@ class HeroesTalents {
     if (attr in this._heroAttr) return this._heroAttr[attr];
 
     return 'NotFound';
+  }
+
+  // resolves a replay internal hero name (cUnitId in the hero data), used to
+  // repair documents that were imported before a hero was added to the parser
+  heroNameFromUnit(unit) {
+    if (unit in this._heroUnit) return this._heroUnit[unit];
+
+    return null;
   }
 
   heroNameFromLCAttr(attr) {

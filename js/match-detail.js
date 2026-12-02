@@ -504,6 +504,10 @@ function matchDetailTeamAction(action) {
 
 // retrieves the proper data and then renders to the page
 function loadMatchData(id, doneLoadCallback) {
+  // 对局详情页现在是懒初始化：模板编译、图表实例等都依赖 initMatchDetailPage()，
+  // 而 loadMatch() 会在切到 match-detail 之前就渲染数据，必须先确保该页已初始化。
+  initSection('match-detail');
+
   // this is actually a series of callbacks...
   DB.getMatchesByID([id], function (err, doc) {
     if (doc === []) return;
@@ -826,8 +830,8 @@ function appendSummaryRow(color, id) {
   if (data.gameStats.awards.length > 0) {
     let award = Heroes.awardInfo(data.gameStats.awards[0]);
     context.awardImg = award.image;
-    context.awardName = award.name;
-    context.awardSub = award.subtitle;
+    context.awardName = typeof tContext === 'function' ? tContext('award', award.name) : award.name;
+    context.awardSub = typeof tContext === 'function' ? tContext('award', award.subtitle) : award.subtitle;
     context.hasAwardClass = '';
   }
 

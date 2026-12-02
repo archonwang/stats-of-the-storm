@@ -7,6 +7,7 @@ var heroCollectionMapDataFilter;
 var heroCollectionHeroMatchThresh = 0;
 var currentHeroCollectionHero = '';
 var heroDataWinCache;
+var heroCollectionIndexesWarmed = false;
 
 var heroCollectionTables = {
   maps: null,
@@ -75,7 +76,7 @@ function initHeroCollectionPage(tags) {
 
   $('#hero-collection-submenu .item').tab();
   $('#hero-collection-submenu .item').click(function () {
-    $('#hero-collection-body .table-wrapper table').floatThead('reflow');
+    $('#hero-collection-body .ui.active.tab .table-wrapper table').floatThead('reflow');
   });
   $('#hero-collection-detail-hero-talent .item').click(function () {
     $('#hero-collection-body .table-wrapper table').floatThead('reflow');
@@ -114,6 +115,10 @@ function initHeroCollectionPage(tags) {
   });
 
   $('#hero-collection-detail-hero-talent .menu .item').tab();
+
+  // 页面打开时先预热英雄数据索引，避免用户切到 Hero Details 选择英雄时
+  // 才触发 LinvoDB 的首次全库扫描（整库索引会阻塞数秒）
+  warmHeroCollectionIndexes();
 
   loadOverallHeroCollectionData();
 
@@ -154,7 +159,8 @@ function heroCollectionRedrawTables() {
 }
 
 function heroCollectionShowSection() {
-  $('#hero-collection-body .table-wrapper table').floatThead('reflow');
+  // 只重排当前可见标签页中的表格，隐藏标签页的表格无需做布局计算
+  $('#hero-collection-body .ui.active.tab .table-wrapper table').floatThead('reflow');
   $('#hero-collection-file-menu').removeClass('is-hidden');
 }
 
@@ -219,12 +225,11 @@ function loadOverallHeroCollectionData() {
   // the summary only loads the hero pick/win details which are easily extracted
   // from the match data
   // check the hero details section for all that extra stuff.
-  DB.getMatches(heroCollectionMapDataFilter, function (err, docs) {
-    let matchData = summarizeMatchData(docs, Heroes);
+  getCachedMatchSummary(heroCollectionMapDataFilter, function (err, matchData) {
     let overallStats = matchData.data;
 
-    $('#hero-collection-summary tbody').html('');
-    $('#hero-collection-picks tbody').html('');
+    let summaryRows = '';
+    let pickRows = '';
     let roleData = {};
     let totalCount = 0;
     let totalBan = 0;
@@ -268,7 +273,7 @@ function loadOverallHeroCollectionData() {
       context.bans = hero.bans.total;
       context.heroRole = Heroes.role(h).split(' ').join('-');
 
-      $('#hero-collection-summary tbody').append(heroCollectionSummaryRowTemplate(context));
+      summaryRows += heroCollectionSummaryRowTemplate(context);
 
       let banContext = {};
       banContext.format = {};
@@ -293,8 +298,11 @@ function loadOverallHeroCollectionData() {
         banContext.picks[p].formatWinPct = formatStat('pct', banContext.picks[p].winPct);
       }
 
-      $('#hero-collection-picks tbody').append(heroCollectionPickRowTemplate(banContext));
+      pickRows += heroCollectionPickRowTemplate(banContext);
     }
+
+    $('#hero-collection-summary tbody').html(summaryRows);
+    $('#hero-collection-picks tbody').html(pickRows);
 
     // roles
     for (let r of Heroes.roles) {
@@ -319,22 +327,29 @@ function loadOverallHeroCollectionData() {
 
     // not played
     let names = Heroes.allHeroNames.sort();
+    let zeroParticipationRows = '';
+    let zeroGamesRows = '';
+    let zeroBansRows = '';
     for (let hero of names) {
       let elem = '<tr><td><h3 class="ui image inverted header">';
       elem += '<img src="assets/heroes-talents/images/heroes/' + Heroes.heroIcon(hero) + '" class="ui rounded image">';
       elem += '<div class="content">' + hero + '</div></h3></td></tr>';
 
       if (!(hero in overallStats)) {
-        $('#hero-collection-zero-participation tbody').append(elem);
-        $('#hero-collection-zero-games tbody').append(elem);
-        $('#hero-collection-zero-bans tbody').append(elem);
+        zeroParticipationRows += elem;
+        zeroGamesRows += elem;
+        zeroBansRows += elem;
       } else {
-        if (overallStats[hero].games === 0) $('#hero-collection-zero-games tbody').append(elem);
-        if (overallStats[hero].bans.total === 0) $('#hero-collection-zero-bans tbody').append(elem);
+        if (overallStats[hero].games === 0) zeroGamesRows += elem;
+        if (overallStats[hero].bans.total === 0) zeroBansRows += elem;
       }
     }
+    $('#hero-collection-zero-participation tbody').html(zeroParticipationRows);
+    $('#hero-collection-zero-games tbody').html(zeroGamesRows);
+    $('#hero-collection-zero-bans tbody').html(zeroBansRows);
 
     // comps
+    let compRows = '';
     for (let key in matchData.compositions) {
       let comp = matchData.compositions[key];
       let row =
@@ -360,8 +375,9 @@ function loadOverallHeroCollectionData() {
         '</td>';
       row += '<td class="center aligned" data-sort-value="' + comp.games + '">' + comp.games + '</td></tr>';
 
-      $('#hero-collection-comps tbody').append(row);
+      compRows += row;
     }
+    $('#hero-collection-comps tbody').html(compRows);
 
     $('#hero-collection-pool table').floatThead('reflow');
     $('#hero-collection-comps table').floatThead('reflow');
@@ -376,7 +392,19 @@ function loadOverallHeroCollectionData() {
     }
 
     hideHeroCollectionLoader();
+    warmHeroCollectionIndexes();
   });
+}
+
+// 预热英雄数据索引：首次按英雄查询时 LinvoDB 会扫描整个 hero.ldb（可能上百 MB），
+// 页面总体数据渲染完成后在后台构建索引，用户真正选择英雄时即可直接命中索引。
+function warmHeroCollectionIndexes() {
+  if (heroCollectionIndexesWarmed) return;
+  heroCollectionIndexesWarmed = true;
+
+  setTimeout(function () {
+    if (typeof DB !== 'undefined' && DB.warmIndexes) DB.warmIndexes('heroData');
+  }, 0);
 }
 
 function toggleHeroCollectionType(tableID, active, container) {
@@ -391,6 +419,9 @@ function toggleHeroCollectionType(tableID, active, container) {
 
 // many of the functions here are borrowed from player.js
 function loadHeroCollectionData(value, text, $elem, force) {
+  // 未选择英雄时不要查询英雄详情：否则筛选/重置筛选会对整个英雄库做全量查询
+  if (!value) return;
+
   if (value === currentHeroCollectionHero && !force) return;
 
   showHeroCollectionLoader();
@@ -399,69 +430,92 @@ function loadHeroCollectionData(value, text, $elem, force) {
 
   query.hero = value;
   currentHeroCollectionHero = value;
-  DB.getHeroData(query, function (err, docs) {
-    let stats = summarizeHeroData(docs);
-    heroDataWinCache = { with: stats.withHero, against: stats.againstHero };
+  getCachedHeroSummary(query, function (err, stats, playerData, docs) {
+    if (err || !stats) {
+      hideHeroCollectionLoader();
+      showMessage('Hero Data Load Error', 'Failed to load hero statistics: ' + (err || 'no data'), {
+        class: 'negative',
+      });
+      return;
+    }
 
-    updateHeroTitle($('#hero-collection-hero-header'), value);
+    try {
+      heroDataWinCache = { with: stats.withHero, against: stats.againstHero };
 
-    // talents
-    renderHeroTalentsTo(query.hero, $('#hero-collection-detail-hero-talent'), docs);
+      updateHeroTitle($('#hero-collection-hero-header'), value);
 
-    // map stats
-    heroCollectionTables.maps.setDataFromObject(stats.maps);
+      // talents（使用缓存的原始 docs）
+      renderHeroTalentsTo(query.hero, $('#hero-collection-detail-hero-talent'), docs);
 
-    // vs stats
-    let val = $('#hero-collection-detail-with-summary .cache-collections').dropdown('get value');
-    updateHeroCollectionVsStats(
-      val,
-      $('#hero-collection-detail-with-summary .cache-collections .item[data-value="' + val + '"]'),
-      'with',
-      $('#hero-collection-detail-with-summary'),
-      heroCollectionTables.winsWith,
-    );
+      // map stats
+      heroCollectionTables.maps.setDataFromObject(stats.maps);
 
-    val = $('#hero-collection-detail-against-summary .cache-collections').dropdown('get value');
-    updateHeroCollectionVsStats(
-      val,
-      $('#hero-collection-detail-against-summary .cache-collections .item[data-value="' + val + '"]'),
-      'against',
-      $('#hero-collection-detail-against-summary'),
-      heroCollectionTables.winsAgainst,
-    );
+      heroCollectionTables.awards.setData(TableDefs.preprocessAwards(stats));
 
-    heroCollectionTables.awards.setData(TableDefs.preprocessAwards(stats));
+      // these are annoying
+      $('#hero-collection-detail-misc-summary .statistic[name="overallWin"] .value').text(
+        formatStat('pct', stats.wins / stats.games),
+      );
+      $('#hero-collection-detail-misc-summary .statistic[name="overallGames"] .value').text(stats.games);
+      $('#hero-collection-detail-misc-summary .statistic[name="overallTD"] .value').text(
+        formatStat('overallTD', stats.totalTD / stats.games),
+        true,
+      );
+      $('#hero-collection-detail-misc-summary .statistic[name="overallDeaths"] .value').text(
+        formatStat('overallDeaths', stats.totalDeaths / stats.games),
+        true,
+      );
+      $('#hero-collection-detail-misc-summary .statistic[name="overallKDA"] .value').text(
+        formatStat('KDA', stats.totalTD / Math.max(stats.totalDeaths, 1)),
+      );
+      $('#hero-collection-detail-misc-summary .statistic[name="overallMVP"] .value').text(
+        formatStat('pct', stats.totalMVP / Math.max(stats.games, 1)),
+      );
+      $('#hero-collection-detail-misc-summary .statistic[name="overallAward"] .value').text(
+        formatStat('pct', stats.totalAward / Math.max(stats.games)),
+      );
 
-    // these are annoying
-    $('#hero-collection-detail-misc-summary .statistic[name="overallWin"] .value').text(
-      formatStat('pct', stats.wins / stats.games),
-    );
-    $('#hero-collection-detail-misc-summary .statistic[name="overallGames"] .value').text(stats.games);
-    $('#hero-collection-detail-misc-summary .statistic[name="overallTD"] .value').text(
-      formatStat('overallTD', stats.totalTD / stats.games),
-      true,
-    );
-    $('#hero-collection-detail-misc-summary .statistic[name="overallDeaths"] .value').text(
-      formatStat('overallDeaths', stats.totalDeaths / stats.games),
-      true,
-    );
-    $('#hero-collection-detail-misc-summary .statistic[name="overallKDA"] .value').text(
-      formatStat('KDA', stats.totalTD / Math.max(stats.totalDeaths, 1)),
-    );
-    $('#hero-collection-detail-misc-summary .statistic[name="overallMVP"] .value').text(
-      formatStat('pct', stats.totalMVP / Math.max(stats.games, 1)),
-    );
-    $('#hero-collection-detail-misc-summary .statistic[name="overallAward"] .value').text(
-      formatStat('pct', stats.totalAward / Math.max(stats.games)),
-    );
+      $('#hero-collection-page-content .table-wrapper table').floatThead('reflow');
+      $('#hero-collection-page-content th').removeClass('sorted ascending descending');
 
-    $('#hero-collection-page-content .table-wrapper table').floatThead('reflow');
-    $('#hero-collection-page-content th').removeClass('sorted ascending descending');
+      heroCollectionTables.players.setDataFromObject(playerData);
+    } catch (e) {
+      // 渲染异常时不要停在 loading 遮罩上，把错误暴露出来方便定位
+      hideHeroCollectionLoader();
+      console.error(e);
+      showMessage('Hero Data Render Error', (e && (e.stack || e.message)) || String(e), {
+        class: 'negative',
+        sticky: true,
+      });
+      return;
+    }
 
-    let playerData = summarizePlayerData(docs);
-    heroCollectionTables.players.setDataFromObject(playerData);
-
+    // 先让英雄详细数据渲染出来，再计算 with / against 对比表。
+    // 对比表的平均胜率需要整库汇总（首次可能触发索引构建），不应该阻塞英雄数据展示。
     hideHeroCollectionLoader();
+
+    setTimeout(function () {
+      // 用户可能已经切换到别的英雄，丢弃过期的对比请求
+      if (currentHeroCollectionHero !== value) return;
+
+      let val = $('#hero-collection-detail-with-summary .cache-collections').dropdown('get value');
+      updateHeroCollectionVsStats(
+        val,
+        $('#hero-collection-detail-with-summary .cache-collections .item[data-value="' + val + '"]'),
+        'with',
+        $('#hero-collection-detail-with-summary'),
+        heroCollectionTables.winsWith,
+      );
+
+      val = $('#hero-collection-detail-against-summary .cache-collections').dropdown('get value');
+      updateHeroCollectionVsStats(
+        val,
+        $('#hero-collection-detail-against-summary .cache-collections .item[data-value="' + val + '"]'),
+        'against',
+        $('#hero-collection-detail-against-summary'),
+        heroCollectionTables.winsAgainst,
+      );
+    }, 0);
   });
 }
 

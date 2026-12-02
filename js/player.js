@@ -29,6 +29,46 @@ var playerTables = {
   duoAgainstTable: null,
 };
 
+// 玩家详情数据缓存：key = playerID|filter 签名
+// 切换英雄 / 筛选时复用已查询的 docs 与 summarizeHeroData 结果
+var playerDetailCache = {};
+
+function getPlayerDetailCacheKey(playerID, filter) {
+  const sig = typeof window.summaryCacheKey === 'function' ? window.summaryCacheKey(filter) : JSON.stringify(filter);
+  return playerID + '|' + sig;
+}
+
+function getCachedPlayerDetailData(playerID, filter, callback) {
+  const key = getPlayerDetailCacheKey(playerID, filter);
+  if (playerDetailCache[key] !== undefined) {
+    callback(null, playerDetailCache[key]);
+    return;
+  }
+  DB.getHeroDataForPlayerWithFilter(playerID, filter, function (err, docs) {
+    if (err) {
+      callback(err, null);
+      return;
+    }
+    playerDetailCache[key] = docs;
+    callback(null, docs);
+  });
+}
+
+// 注册到全局缓存清理钩子
+(function registerPlayerDetailCacheClear() {
+  if (typeof window.onSummaryCacheCleared === 'function') {
+    const prev = window.onSummaryCacheCleared;
+    window.onSummaryCacheCleared = function () {
+      prev();
+      playerDetailCache = {};
+    };
+  } else {
+    window.onSummaryCacheCleared = function () {
+      playerDetailCache = {};
+    };
+  }
+})();
+
 const IntervalMode = {
   Month: 'month',
   Week: 'week',
@@ -582,7 +622,7 @@ function updatePlayerPage(err, doc) {
 
       // then do the big query
       // depending on filters, this may get increasingly complicated
-      DB.getHeroDataForPlayerWithFilter(playerDetailInfo._id, playerDetailFilter, processPlayerData);
+      getCachedPlayerDetailData(playerDetailInfo._id, playerDetailFilter, processPlayerData);
     });
   } else {
     console.log('no player found?');
@@ -651,7 +691,7 @@ function showHeroDetails(value, text, $selectedItem) {
 
   if (value === 'all' || value === '') {
     showPlayerLoader();
-    DB.getHeroDataForPlayerWithFilter(playerDetailInfo._id, playerDetailFilter, function (err, docs) {
+    getCachedPlayerDetailData(playerDetailInfo._id, playerDetailFilter, function (err, docs) {
       playerDetailStats = summarizeHeroData(docs);
       renderPlayerData();
     });
@@ -661,7 +701,7 @@ function showHeroDetails(value, text, $selectedItem) {
     //query.ToonHandle = playerDetailInfo._id;
     query.hero = value;
 
-    DB.getHeroDataForPlayerWithFilter(playerDetailInfo._id, query, function (err, docs) {
+    getCachedPlayerDetailData(playerDetailInfo._id, query, function (err, docs) {
       playerDetailStats = summarizeHeroData(docs);
       renderPlayerData(value, docs);
     });
@@ -790,6 +830,15 @@ function renderHeroTalents(hero, docs) {
 }
 
 function renderHeroTalentsTo(hero, container, docs) {
+  // 页面是懒初始化的：如果用户还没有打开过玩家详情 / 对局详情页，
+  // 这两个模板尚未被对应页面的 init 赋值，这里按需初始化，避免英雄统计页报错卡住
+  if (!heroTalentRowTemplate) {
+    heroTalentRowTemplate = getHandlebars('player', '#player-detail-talent-row');
+  }
+  if (!matchTalentRowCellTemplate) {
+    matchTalentRowCellTemplate = getHandlebars('match-detail', '#match-detail-talents-row-cell-template');
+  }
+
   // summarize talent data
   let talentData = summarizeTalentData(docs, Heroes);
   let data = talentData.talentStats[hero];
@@ -975,7 +1024,14 @@ function renderAwardsTo(container, stats) {
   container.find('tbody').empty();
 
   for (let a in stats.awards) {
-    let context = Heroes.awardInfo(a);
+    // 复制一份，避免改动 awards.js 里共享的奖项对象
+    let context = Object.assign({}, Heroes.awardInfo(a));
+
+    // 奖项名使用奖项语境词条，避免与同名英雄天赋的译名混淆
+    if (typeof tContext === 'function') {
+      context.name = tContext('award', context.name);
+      context.subtitle = tContext('award', context.subtitle);
+    }
 
     context.games = stats.awards[a];
     context.winPercent = context.games / stats.games;
@@ -1393,6 +1449,8 @@ function handlePlayerEditAction(action, text, $elem) {
               DB.updatePlayerAliases(playerDetailID, aliases, function (message) {
                 if (!message) {
                   showMessage('Aliases Update', 'Alias Update Complete', { class: 'positive' });
+                  // 别名变更会影响 player 汇总结果，清除缓存
+                  if (typeof clearSummaryCache === 'function') clearSummaryCache();
                   // trigger an update
                   preloadPlayerID(playerDetailID);
                 } else {

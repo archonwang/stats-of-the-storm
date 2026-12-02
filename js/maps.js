@@ -65,9 +65,7 @@ function resetMapsFilter() {
 function loadMapStats() {
   $('#map-individual-stats tbody').html('');
 
-  DB.getMatches(mapsMapDataFilter, function (err, docs) {
-    let mapData = summarizeMapData(docs);
-
+  getCachedMapSummary(mapsMapDataFilter, function (err, mapData) {
     // stats
     let statContainer = $('#map-overall-stats');
     updateTeamStat(statContainer, 'average', formatSeconds(mapData.aggregate.average));
@@ -101,6 +99,7 @@ function loadMapStats() {
     $('#map-overall-stats .statistic[name="max"]').attr('matchID', mapData.aggregate.maxId);
 
     // maps
+    let rows = '';
     for (let map in mapData.stats) {
       let context = Object.assign({}, mapData.stats[map]);
 
@@ -117,8 +116,9 @@ function loadMapStats() {
       context.redWinPct = context.redWin / context.games;
       context.map = map;
 
-      $('#map-individual-stats tbody').append(mapsMapRowTemplate(context));
+      rows += mapsMapRowTemplate(context);
     }
+    $('#map-individual-stats tbody').html(rows);
 
     // link binding
     $('#maps-page-content .match-link').off();

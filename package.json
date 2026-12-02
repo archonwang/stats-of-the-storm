@@ -1,12 +1,12 @@
 {
   "name": "stats-of-the-storm",
-  "version": "2.6.58",
+  "version": "3.0.1",
   "main": "main.js",
   "description": "A Heroes of the Storm stat tracking application.",
   "bugs": "falindrith@gmail.com",
   "author": "Falindrith",
   "license": "MIT",
-  "files": ["main.js", "index.html", "background.html", "hots-parser/parser.js", "hots-parser/constants.js", "hots-parser/attrs.js", "templates", "js", "assets"],
+  "files": ["main.js", "index.html", "background.html", "hots-parser/parser.js", "hots-parser/constants.js", "hots-parser/attrs.js", "templates", "js", "assets", "docs/html"],
   "repository": {
     "type": "git",
     "url": "https://github.com/ebshimizu/stats-of-the-storm.git"
@@ -62,9 +62,12 @@
   "scripts": {
     "pack": "electron-builder --dir",
     "dist": "electron-builder",
+    "predist": "node ./scripts/build-docs.js",
     "app": "electron ./",
+    "docs": "node ./scripts/build-docs.js",
     "publish": "electron-builder --x64 --publish always",
     "protocol": "node ./node_modules/heroprotocol/postinstall.js",
+    "postinstall": "node ./hots-parser/install-protocols.js",
     "format": "prettier -c --write \"js/**/*.js\" \"main.js\"",
     "test:eslint": "eslint \"js/**/*.js\" \"main.js\"",
     "test:prettier": "prettier -c \"js/**/*.js\" \"main.js\"",

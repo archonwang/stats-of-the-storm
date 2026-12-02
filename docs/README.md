@@ -1,4 +1,7 @@
 # Stats of the Storm
+
+> English | [简体中文](zh-CN/README.md)
+
 Stats of the Storm is a Heroes of the Storm replay parser that uses a local database to
 create detailed [match summary](#matchDetails) reports, [player performance](#playerDetails) reports, and overall
 [hero statistics](#collection) for your database. 

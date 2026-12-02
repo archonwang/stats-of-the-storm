@@ -138,8 +138,8 @@ function loadPlayerRankings() {
   showPlayerRankingLoader();
   // this can take a long time so we don't do this on load, the user must hit the search button
   DB.getAliasedPlayers(function (err, players) {
-    DB.getHeroData(playerRankingsHeroFilter, function (err, docs) {
-      let data = summarizePlayerData(docs, createPlayerAliasMap(players));
+    const aliasMap = createPlayerAliasMap(players);
+    getCachedPlayerSummary(playerRankingsHeroFilter, aliasMap, function (err, data) {
       let threshold = parseInt($('#player-ranking-match-thresh input').val());
       $('#player-ranking-body tbody').html('');
 
@@ -153,7 +153,10 @@ function loadPlayerRankings() {
 
         let context = player[mode];
         context.id = p;
-        context.tag = player.tag;
+        // 部分对局（旧数据 / 未能匹配到战网昵称）没有解析出 tag，
+        // 这里必须回退成空字符串，否则 DataTables 会因 undefined 报
+        // "Requested unknown parameter 'tag'" 并中断整张表的渲染。
+        context.tag = player.tag || '';
         context.name = player.name;
         context.wins = player.wins;
         context.winPercent = player.wins / player.games;

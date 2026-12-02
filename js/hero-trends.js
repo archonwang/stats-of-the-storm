@@ -169,18 +169,16 @@ function loadTrends() {
     { rawDate: { $lte: dateToWinTime(incEnd2) } },
   ];
 
-  DB.getMatches(query1, function (err, dp1) {
-    DB.getMatches(query2, function (err, dp2) {
-      let p1stats = summarizeMatchData(dp1, Heroes);
-      let p2stats = summarizeMatchData(dp2, Heroes);
-
+  getCachedMatchSummary(query1, function (err, p1stats) {
+    getCachedMatchSummary(query2, function (err, p2stats) {
       const { hContext, comps } = summarizeTrendData(p1stats, p2stats);
 
       $('#hero-trends-body tbody').html('');
-      $('#hero-trends-summary tbody').append(trendsOverallHeroRowTemplate({ context: hContext }));
-      $('#hero-trends-picks tbody').append(trendsHeroPickTemplate({ context: hContext }));
-      $('#hero-trends-bans tbody').append(trendsHeroBanTemplate({ context: hContext }));
+      $('#hero-trends-summary tbody').html(trendsOverallHeroRowTemplate({ context: hContext }));
+      $('#hero-trends-picks tbody').html(trendsHeroPickTemplate({ context: hContext }));
+      $('#hero-trends-bans tbody').html(trendsHeroBanTemplate({ context: hContext }));
 
+      let compRows = '';
       for (let c in comps) {
         let comp = comps[c];
         let row =
@@ -212,8 +210,9 @@ function loadTrends() {
           formatStat('pct', comp.popDelta) +
           '</td></tr>';
 
-        $('#hero-trends-comps tbody').append(row);
+        compRows += row;
       }
+      $('#hero-trends-comps tbody').html(compRows);
 
       $('#hero-trends-body table').floatThead('reflow');
       $('#hero-trends-body th').removeClass('sorted ascending descending');

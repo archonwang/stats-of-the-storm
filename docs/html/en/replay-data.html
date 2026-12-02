@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replay Data Reference · Stats of the Storm Docs</title>
+<meta name="description" content="Containers, fields, tracker events and map objectives.">
+<link rel="stylesheet" href="../assets/doc.css">
+<script>(function(){try{var s=localStorage.getItem("sots-docs-theme");var d=s?s==="dark":window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="../en/index.html">
+      <span class="brand-mark">S</span>
+      <span class="brand-text">
+        <span class="brand-name">Stats of the Storm</span>
+        <span class="brand-sub">Documentation</span>
+      </span>
+    </a>
+    <div class="side-tools">
+      <button class="side-search-trigger" type="button" data-search-open aria-label="Search docs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search docs…</span><kbd>Ctrl K</kbd></button>
+    </div>
+    <nav class="side-nav"><div class="nav-group"><div class="nav-group-title">Getting Started</div><a class="nav-link" href="readme.html">Project Overview</a><a class="nav-link" href="overview.html">Documentation Index</a></div><div class="nav-group"><div class="nav-group-title">Guides</div><a class="nav-link" href="parser.html">Replay Parser</a><a class="nav-link" href="collections.html">Collections</a><a class="nav-link" href="teams.html">Teams</a><a class="nav-link" href="filters.html">Filters</a><a class="nav-link" href="alias.html">Aliases</a><a class="nav-link" href="external-db.html">External Databases</a><a class="nav-link" href="uninstall.html">Uninstalling</a></div><div class="nav-group"><div class="nav-group-title">Reference</div><a class="nav-link" href="stat-defs.html">Stat Definitions</a><a class="nav-link active" href="replay-data.html">Replay Data Reference</a></div></nav>
+    <div class="side-foot">
+      <div>v3.0.0 · Markdown</div>
+      <div><a href="https://github.com/ebshimizu/stats-of-the-storm">GitHub</a></div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="crumbs">
+        <a href="../en/index.html">Docs Home</a><span class="sep">/</span>Reference<span class="sep">/</span><strong>Replay Data Reference</strong>
+      </div>
+      <button class="icon-button" type="button" data-search-open aria-label="Global search" title="Global search (Ctrl+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode"><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></button>
+      <div class="lang-switch"><a href="../zh/replay-data.html">中文</a><span class="on">English</span></div>
+    </header>
+    <div class="content-wrap">
+      <article class="article">
+        <div class="doc-meta">
+          <span class="chip">English</span>
+          <span class="chip muted">Reference</span>
+        </div>
+<h1 id="heroes-of-the-storm-replay-data-reference">Heroes of the Storm Replay Data Reference</h1><details class="toc-inline"><summary>On this page</summary><ul class="toc-list"><li><a href="#common-elements">Common Elements</a></li><li><a href="#match-basics">Match Basics</a></li><li><a href="#players">Players</a></li><li><a href="#draft">Draft</a></li><li><a href="#tracker-events">Tracker Events</a></li><li><a href="#message-events">Message Events</a></li><li><a href="#game-events">Game Events</a></li><li><a href="#special-cases-for-map-objectives">Special Cases for Map Objectives</a></li></ul></details>
+<p>This document details the location and type of every useful piece of data in the Hereos of the Storm replay files to the best of the my knowledge. Let me know if you find any errors. - Falindrith</p>
+<h2 id="common-elements">Common Elements</h2>
+<p>In this document, fields with <code>[]</code> at the end indicate that the element in question is an array, and that any field named after the <code>[]</code> (<code>m_playerList[].m_toon</code> for instance) is assumed to exist for all elements in the array.</p>
+<h3 id="containers">Containers</h3>
+<p>Most of the locations reference a container object first (<code>header</code> for instance). These are the objects that are available from the parser. In whatever parser you choose to use, you should be able to specify the extraction of these containers. This document assumes that you are using the <a href="https://github.com/nydus/heroprotocol">heroprotocol.js</a> parser.</p>
+<h3 id="game-loops-to-game-time">Game Loops to Game Time</h3>
+<p>Almost every event time in the game is stored in terms of game loops. Game loops run 16 times per second and can be converted to seconds with <code>loops / 16</code>. Note that this won't actually match the displayed elapsed game time due to the in-game clock having a negative time offset of exactly 610 frames. So to get the actual in-game time of any event, use a function like:</p>
+<div class="codeblock"><span class="code-lang">javascript</span><pre><code>function loopsToGameSeconds(loops) {
+    return (loops - 610) / 16;
+}</code></pre></div>
+<h3 id="fixeddata">fixedData</h3>
+<p>Data stored in <code>m_fixedData</code> fields are fixed precision integers. Divide by 4096 to get the actual value.</p>
+<h3 id="reserved-tracker-playerids">Reserved Tracker PlayerIDs</h3>
+<p>The events in <code>trackerevents</code> are usually associated with a PlayerID. These are typically the human controlled players in the game, however the system reserves PlayerIDs 11 and 12 for internal use. PlayerID 11 is the Blue Team's AI player, which manages minions, buildings, and any non-player controlled units associated with the blue team. Likewise, PlayerID 12 is the Red Team's AI player.</p>
+<p>Human players should never get assigned to these IDs. If your match has observers in them, they could have IDs 13+, but will not conflict with the reserved IDs.</p>
+<h3 id="hey-where-are-the-quest-stacks">Hey where are the Quest Stacks?</h3>
+<p>Not in the replay that's for sure. For whatever reason, the state of quests and quest completions are not stored in the replay. Some units may have <code>Upgrade</code> Tracker events associated with them, but they are very inconsistently used. So until Blizzard adds these events into the replay, the only way to reconstruct quest stacks is to simluate the game based on the input events in GameEvents and track the results.</p>
+<h3 id="tracking-unit-positions">Tracking Unit Positions</h3>
+<p>Some events have positional data associated with them. You can use this to track where a unit is when the event happens. For more details, you should look at <a href="https://github.com/barrett777/Heroes.ReplayParser/blob/1c7815245c9e7691ed30ef8f15d856e803f2788c/Heroes.ReplayParser/Unit.cs#L599">barrett777's parser</a>.</p>
+<h2 id="match-basics">Match Basics</h2>
+<h3 id="version">Version</h3>
+<p>Location: <code>header.m_version</code></p>
+<p>Value: Object</p>
+<div class="codeblock"><span class="code-lang">text</span><pre><code>{
+    &quot;m_baseBuild&quot;: [int],
+    &quot;m_minor&quot;: [int],
+    &quot;m_revision&quot;: [int],
+    &quot;m_flags&quot;: [int],
+    &quot;m_major&quot;: [int],
+    &quot;m_build&quot;: [int]
+}</code></pre></div>
+<p>Reconstruct game version: <code>m_major.m_minor.m_revision</code></p>
+<h3 id="elapsed-time">Elapsed Time</h3>
+<p>Location: <code>header.m_elapsedGameLoops</code></p>
+<p>Value: The total time of in elapsed game loops. <strong>THIS IS NOT THE ACTUAL MATCH LENGTH.</strong> To properly determine match length, you will need to track when one of the team's cores dies.</p>
+<h3 id="map">Map</h3>
+<p>Location: <code>details.m_title</code></p>
+<p>Value: <em>Localized</em> map name.</p>
+<h3 id="date">Date</h3>
+<p>Location: <code>details.m_timeUTC</code></p>
+<p>Value: Date in <em>Windows File Time Format</em>. This is incredible for a number of reasons but the tl;dr version is to convert this with the following javascript function:</p>
+<div class="codeblock"><span class="code-lang">javascript</span><pre><code>function winFileTimeToDate(filetime) {
+  return new Date(filetime / 10000 - 11644473600000);
+}</code></pre></div>
+<h3 id="mode">Mode</h3>
+<p>Location: <code>initdata.m_syncLobbyState.m_gameDescription.m_gameOptions.m_ammId</code></p>
+<p>Value: An integer.</p>
+<div class="codeblock"><span class="code-lang">json</span><pre><code>{
+  &quot;50021&quot;: &quot;Versus AI&quot;,
+  &quot;50041&quot;: &quot;Practice&quot;,
+  &quot;50001&quot;: &quot;Quick Match&quot;,
+  &quot;50031&quot;: &quot;Brawl&quot;,
+  &quot;50051&quot;: &quot;Unranked Draft&quot;,
+  &quot;50061&quot;: &quot;Hero League&quot;,
+  &quot;50071&quot;: &quot;Team League&quot;,
+  &quot;-1&quot;: &quot;Custom&quot;
+}</code></pre></div>
+<h2 id="players">Players</h2>
+<p>Player data is scattered all over the replay file and there are a variety of different IDs used to reference who did what when.</p>
+<h3 id="player-ids">Player IDs</h3>
+<p>There are multiple player IDs used by the replay file, and the often don't end up matching each other.</p>
+<h4 id="toon">Toon</h4>
+<p>Location: <code>details.m_playerList[].m_toon</code></p>
+<p>Value: Object</p>
+<div class="codeblock"><span class="code-lang">text</span><pre><code>{
+    &quot;m_id&quot;: [int],
+    &quot;m_realm&quot;: [typically the number 1],
+    &quot;m_region&quot;: [one of: 1 (NA), 2 (EU), 3 (Asia?), 98 (PTR or Tournament Realm)],
+    &quot;m_programId&quot;: &quot;Hero&quot;
+}</code></pre></div>
+<p>To create a ToonHandle: <code>m_region + '-' + m_programId + '-' + m_realm + '-' + m_id</code></p>
+<p>The Toon object can be used to create the ToonHandle for a player. ToonHandles are unique identifiers assigned per-player per-region. This means that the same player will have a different toon ID on a different realm. ToonHandles should be your internal way to track players, as it is immutable for each player. ToonHandles <strong>cannot</strong> be used to identify players in the <code>trackerevents</code> or basically anywhere else in the replay file. You will need to use the Tracker ID or other ID as detailed below.</p>
+<h4 id="tracker-playerid">Tracker PlayerID</h4>
+<p>Location: An event in <code>trackerevents</code> with event ID <code>10</code> (stat) and event name <code>PlayerInit</code></p>
+<p>When parsing the <code>trackerevents</code>, any event that references a <code>PlayerID</code> will be using the values contained in the <code>PlayerInit</code> events. Relevant data for these events:</p>
+<ul><li>ToonHandle: <code>event.m_stringData[1].m_value</code></li><li>Tracker PlayerID: <code>event.m_intData[0].m_value</code></li><li>Team: <code>event.m_intData[1].m_value</code> - IMPORTANT: This is not Zero-indexed. Team will be 1 (blue) or 2 (red)</li><li>Controller: <code>event.m_stringData[0].m_value</code> - if value is &quot;Computer,&quot; it's an AI</li></ul>
+<h4 id="working-set-slot-id">Working Set Slot ID</h4>
+<p>Location: <code>details.m_playerList[].m_workingSetSlotId</code></p>
+<p>Value: Int</p>
+<p>This is, as far as I can tell, only relevant for determining pick order in <code>trackerevents</code>. Using this ID anywhere else results in errors where players can't be mapped back to a proper ToonHandle. See the Draft section for more details.</p>
+<h4 id="lobby-id">Lobby ID</h4>
+<p>Location: <code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_userId</code></p>
+<p>Value: int</p>
+<p>Used by <code>gameevents</code> and <code>messageevents</code> to determine actions and messages sent by players. ToonHandle is accessible in this array with <code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_toonHandle</code>.</p>
+<h3 id="name">Name</h3>
+<p>Location: <code>details.m_playerList[].m_name</code></p>
+<p>Value: String</p>
+<h3 id="hero">Hero</h3>
+<p>Location: <code>details.m_playerList[].m_hero</code></p>
+<p>Value: <em>Localized</em> hero name.</p>
+<p>Note: For Lucio, it actually includes the accent over the u, so make sure your hero keys are set properly, otherwise you'll have issues identifying that one.</p>
+<h3 id="silence-penalty">Silence Penalty</h3>
+<p>Location: <code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_hasSilencePenalty</code></p>
+<p>Value: bool</p>
+<h3 id="voice-silence-penalty">Voice Silence Penalty</h3>
+<p>Location: <code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_hasVoiceSilencePenalty</code></p>
+<p>Value: bool.</p>
+<p>May not exist pre-build 62424.</p>
+<h3 id="cosmetics">Cosmetics</h3>
+<p>Contained in the lobby state slots.</p>
+<h4 id="skin">Skin</h4>
+<p>Location: <code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_skin</code></p>
+<p>Value: String. Internal Skin ID.</p>
+<h4 id="announcer">Announcer</h4>
+<p>Location: <code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_announcerPack</code></p>
+<p>Value: String. Internal Announcer ID.</p>
+<h4 id="mount">Mount</h4>
+<p>Location: <code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_mount</code></p>
+<p>Value: String. Internal Mount ID.</p>
+<h4 id="spray">Spray</h4>
+<p>Location: <code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_spray</code></p>
+<p>Value: bool</p>
+<h4 id="is-blizzard-staff">Is Blizzard Staff</h4>
+<p>Location: <code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_isBlizzardStaff</code></p>
+<p>Value: bool</p>
+<h4 id="has-active-boost">Has Active Boost</h4>
+<p>Location: <code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_hasActiveBoost</code></p>
+<p>Value: bool As of 2.40</p>
+<h3 id="talents">Talents</h3>
+<p>See <code>EndOfGameTalentChoices</code> Tracker Event.</p>
+<h2 id="draft">Draft</h2>
+<p>Draft data is consistent from HotS 2.0 on, but somewhat unreliable pre-2.0</p>
+<h3 id="bans">Bans</h3>
+<p>Location: <code>attributeevents.scopes[&quot;16&quot;]</code></p>
+<p>Value: Object containing a number of cryptic keys.</p>
+<p>Relevant data:</p>
+<ul><li><code>attributeevents.scopes[&quot;16&quot;][&quot;4023&quot;][0].value</code> - Blue Team Ban 1</li><li><code>attributeevents.scopes[&quot;16&quot;][&quot;4025&quot;][0].value</code> - Blue Team Ban 2</li><li><code>attributeevents.scopes[&quot;16&quot;][&quot;4028&quot;][0].value</code> - Red Team Ban 1</li><li><code>attributeevents.scopes[&quot;16&quot;][&quot;4030&quot;][0].value</code> - Red Team Ban 2</li><li><code>attributeevents.scopes[&quot;16&quot;][&quot;4043&quot;][0].value</code> - Blue Team Ban 3</li><li><code>attributeevents.scopes[&quot;16&quot;][&quot;4045&quot;][0].value</code> - Red Team Ban 3</li></ul>
+<p>Each of these objects returns a hero Attribute value (typically the first 4 letters of the hero's internal name, which doesn't usually match up with the display name). Recommended to use heroes-talents to resolve these names. Note that in attribute events, <code>scopes</code> is an object, but the numeric key is an array of size 1 with an object in it.</p>
+<p>Alternate Location: Events in <code>trackerevents</code> with <code>_event</code> value <code>NNet.Replay.Tracker.SHeroBannedEvent</code>. This event contains the hero banned in <code>event._m_hero</code> and the team that banned it in <code>event.m_controllingTeam</code>. Blue is 1, Red is 2. <code>m_hero</code> contains the <em>internal</em> name of the hero (e.g. <code>FaerieDragon</code> for <code>Brightwing</code>).</p>
+<h3 id="picks">Picks</h3>
+<p>Location: Events in <code>trackerevents</code> with <code>_event</code> value <code>NNet.Replay.Tracker.SHeroPickedEvent</code></p>
+<p>Value: Object.</p>
+<p>Relevant data:</p>
+<ul><li><code>event.m_controllingPlayer</code> - This maps to the player's Working Set Slot ID. Using any other ID may result in incorrect pick data.</li><li><code>event.m_hero</code> - Internal hero name. If you mapped Working Set Slot ID to ToonHandle you can resolve this to displayed hero name easily.</li></ul>
+<h3 id="atrribute-hero-name">Atrribute Hero Name</h3>
+<p>Localized hero names and internal hero IDs are used in many places of the replay. To resolve issues with this, use the attribute ID located in <code>attributeevents</code>.</p>
+<p>Location: <code>attributeevents.scopes[{Player Tracker ID}][&quot;4002&quot;][0].value</code></p>
+<p>Use the heroes-talents repository data to resolve attribute id to hero name.</p>
+<h3 id="hero-level">Hero Level</h3>
+<p>Location: <code>attributeevents.scopes[][&quot;4008&quot;][0].value</code></p>
+<p>Blizzard never updated this after HotS 2.0, so we're currently stuck at hero level 20.</p>
+<h3 id="other-attributes">Other Attributes</h3>
+<p>See <a href="https://github.com/barrett777/Heroes.ReplayParser/blob/master/Heroes.ReplayParser/MPQFiles/ReplayAttributeEvents.cs#L313">barrett777/Heroes.ReplayParser</a> for a list of more attribute values.</p>
+<h2 id="tracker-events">Tracker Events</h2>
+<p>Tracker events are stored in the <code>trackerevents</code> array. This is a long array of individual event objects. Each tracker object must have the following fields:</p>
+<div class="codeblock"><span class="code-lang">text</span><pre><code>{
+    &quot;_event&quot;: [string],
+    &quot;_eventid&quot;: [int],
+    &quot;_gameloop&quot;: [int]
+}</code></pre></div>
+<p>Events will have additional fields depending on the value of the <code>_eventid</code> field. The <code>_event</code> string is a textual version of <code>_eventid</code> so it's probably faster to just use <code>_eventid</code> to case on events. In this section, the event object will be referred to as <code>event</code>.</p>
+<p>May of the maps have tracker events that detail who won the objective, however there are some notable exceptions. Maps which either lack or have complex ways to detect objectives:</p>
+<ul><li>Blackheart's Bay - Other parsers reference a <code>GhostShipCaptured</code> event, however I have not seen that
+event in my own files. So right now I have no idea how to determine when a team turns in enough coins.</li><li>Braxis Holdout - There is no tracker event for when a wave spawns, but there are ways to figure out
+when it spawns, and how strong each side is. This is a complicaed method and is detailed in a <a href="#braxisWaveDetection">separate
+section</a>.</li><li>Warhead Junction - As far as I can tell, nuke spawn time isn't tracked. It's possible to track
+when a nuke gets dropped and whether or not the cast gets interrupted though. See <a href="#warheadNukes">this section</a>
+for details.</li><li>Volskaya Foundry - The control point score is not saved I think. You can detect when the Triglav spawns
+and which team controls it though. See <a href="#volskayaTriglav">this section</a> for details.</li><li>Hanamura Version 1 - I couldn't find any objective data on this one, but since it's also not really
+in the game anymore, I didn't look too hard at it.</li></ul>
+<p><strong>Tracker Event List</strong></p>
+<p>Events of interest are linked to the corresponding section</p>
+<div class="table-scroll"><table><thead><tr><th>_eventID</th><th>Name</th><th>Notes</th></tr></thead><tbody><tr><td>1</td><td><a href="#tracker1">Unit Born</a></td><td></td></tr><tr><td>2</td><td><a href="#tracker2">Unit Died</a></td><td></td></tr><tr><td>3</td><td><a href="#tracker3">Unit Owner Change</a></td><td></td></tr><tr><td>4</td><td>Unit Type Change</td><td></td></tr><tr><td>5</td><td>Upgrade</td><td>I think certain heroes get this event when a quest is complete? In my opinion this should be emitted every time part of a quest or the entire quest is completed but it is not. Blizz pls.</td></tr><tr><td>6</td><td>Unit Init</td><td></td></tr><tr><td>7</td><td>Unit Done</td><td></td></tr><tr><td>8</td><td>Unit Positions</td><td>The <a href="https://github.com/Blizzard/heroprotocol">heroprotocol</a> repository has additional info about this event.</td></tr><tr><td>9</td><td>Player Setup</td><td>This is different than the <code>Stat</code> <code>PlayerInit</code> event and is not used by my parser</td></tr><tr><td>10</td><td><a href="#tracker10">Stat</a></td><td>The majority of interesting data is stored in these events</td></tr><tr><td>11</td><td><a href="#tracker11">Score</a></td><td></td></tr><tr><td>12</td><td>Unit Revived</td><td></td></tr><tr><td>13</td><td><a href="#tracker13">Hero Banned</a></td><td></td></tr><tr><td>14</td><td><a href="#tracker14">Hero Picked</a></td><td></td></tr><tr><td>15</td><td>Hero Swapped</td><td>Indicates a swap. Not really necessary since <code>HeroPicked</code> has the right associated hero regardless of swaps</td></tr></tbody></table></div>
+<h3 id="tracker1">Unit Born (Nnet.Replay.Tracker.SUnitBornEvent), _eventid = 1</h3>
+<p>Shows up when a unit spawns. These events all have basically the same info.</p>
+<p>Contents:</p>
+<ul><li>Spawn Game Loop: <code>event._gameloop</code></li><li>Unit Type Name: <code>event.m_unitTypeName</code></li><li>Unit Tag Index: <code>event.m_unitTagIndex</code></li><li>Unit Recycle Tag: <code>event.m_unitTagRecycle</code> - The recycle tag and unit tag can be used to
+uniquely identify a unit. Can use something as simple as <code>m_unitTagIndex-m_unitTagRecycle</code> to identify units.
+These tags are the only things used to tell which units have died, so save them in this event
+if you need them later.</li><li>Upkeep Player ID: <code>event.m_upkeepPlayerId</code> - This is also a tracker ID. If this is <code>11</code>, then the unit
+is a Blue Team unit. If this is <code>12</code>, it is a Red Team unit. If it's something else, it should correspond
+to a player's tracker ID.</li><li>X Position: <code>event.m_x</code></li><li>Y Position: <code>event.m_y</code></li></ul>
+<h4 id="useful-unit-type-names">Useful Unit Type Names</h4>
+<p>The following list is non-exhasutive, but it should contain most of the units of interest.</p>
+<p><strong>General Units</strong></p>
+<div class="table-scroll"><table><thead><tr><th>Unit Type ID</th><th>Notes</th></tr></thead><tbody><tr><td><code>KingsCore</code></td><td>The Core</td></tr><tr><td><code>VanndarStormpike</code></td><td>Blue Core on Alterac Pass</td></tr><tr><td><code>DrekThar</code></td><td>Red Core on Alterac Pass</td></tr><tr><td><code>FootmanMinion</code></td><td>Melee Minion</td></tr><tr><td><code>RangedMinion</code></td><td></td></tr><tr><td><code>WizardMinion</code></td><td>The one that drops a regen globe</td></tr><tr><td><code>RegenGlobe</code></td><td></td></tr><tr><td><code>RegenGlobeNeutral</code></td><td>These are the purple ones.</td></tr><tr><td><code>UnderworldSummonedBoss</code></td><td>Haunted Mines golems. This is not the single boss in the shrines, it is the golems that spawn for each team.</td></tr><tr><td><code>RavenLordTribute</code></td><td>Cursed Hollow Tribute</td></tr><tr><td><code>DragonShireShrineSun</code></td><td>Sun Shrine. Can track which team controls. See <a href="#beacons">Beacon Control</a>.</td></tr><tr><td><code>DragonShireShrineMoon</code></td><td>Moon Shrine. Can track which team controls. See <a href="#beacons">Beacon Control</a></td></tr><tr><td><code>VehiclePlantHorror</code></td><td>Garden Terror</td></tr><tr><td><code>VehicleDragon</code></td><td>Dragon Knight</td></tr><tr><td><code>SoulEater</code></td><td>Webweaver</td></tr><tr><td><code>VolskayaVehicle</code></td><td>Triglav Protector</td></tr><tr><td><code>NukeTargetMinimapIconUnit</code></td><td>This appears to be the targeting circle that appears when a nuke is channeled. See <a href="#warheadNukes">Warhead Junction</a> for details</td></tr><tr><td><code>ZergHiveControlBeacon</code></td><td>One of the Braxis control points. Can track which team controls. See <a href="#beacons">Beacon Control</a>.</td></tr><tr><td><code>ZergPathDummy</code></td><td>When the zerg wave spawns, this unit shows up in Unit Born events</td></tr><tr><td><code>BossDuelLanerHeaven</code></td><td>Heaven Immortal</td></tr><tr><td><code>BossDuelLanerHell</code></td><td>Hell Immortal</td></tr><tr><td><code>WarheadSingle</code></td><td>A standard warhead spawn</td></tr><tr><td><code>WarheadDropped</code></td><td>A warhead dropped by a player after they die.</td></tr><tr><td><code>HealingPulsePickup</code></td><td>The healing pulse item on some of the newer maps</td></tr><tr><td><code>TurretPickup</code></td><td>The turret item on some of the newer maps</td></tr><tr><td><code>Payload_Neutral</code></td><td>Neutral Payload unit (Hanamura Temple). Can track unit ownership to figure out who's on the payload.</td></tr></tbody></table></div>
+<p><strong>Mercenaries</strong></p>
+<p>Units listed here are the ones that spawn in lanes. There are different units for the neutral unit types that spawn at camps. Save the tag IDs to match up with death events to find out how long they were alive.</p>
+<div class="table-scroll"><table><thead><tr><th>Unit Type ID</th><th>Notes</th></tr></thead><tbody><tr><td><code>TerranHellbat</code></td><td>Hellbat Merc Camp (also the Alterac Pass Siege Camp)</td></tr><tr><td><code>TerranArchangelLaner</code></td><td>Braxis boss</td></tr><tr><td><code>TerranGoliath</code></td><td>Goliath Merc Camp</td></tr><tr><td><code>SlimeBossLaner</code></td><td>Warhead boss</td></tr><tr><td><code>JungleGraveGolemLaner</code></td><td>Cursed/Sky/Tomb/Alterac boss</td></tr><tr><td><code>MercLanerSiegeGiant</code></td><td>Siege Camp</td></tr><tr><td><code>MercGoblicSapperLaner</code></td><td>Goblin Sapper</td></tr><tr><td><code>MercSiegeTrooperLaner</code></td><td>Bruiser Camp, on some of the maps</td></tr><tr><td><code>MercSummonerLaner</code></td><td>Summoning Camp</td></tr><tr><td><code>MercSummonerLanerMinionDummy</code></td><td>Summoning Camp summon, there are a lot of these</td></tr><tr><td><code>MercLanerRangedOgre</code></td><td>Bruiser Camp unit (i think?)</td></tr><tr><td><code>MercLanerMeleeOgre</code></td><td>Bruiser Camp unit</td></tr><tr><td><code>MercLanerMeleeKnight</code></td><td>Knight Camp Unit</td></tr><tr><td><code>MercLanerRangedMage</code></td><td>Knight Camp Mage Unit</td></tr><tr><td><code>MercLanerSentinel</code></td><td>Sentinel (Hanamura Temple Siege camp)</td></tr></tbody></table></div>
+<p><strong>Structures</strong></p>
+<div class="table-scroll"><table><thead><tr><th>Unit Type ID</th><th>Notes</th></tr></thead><tbody><tr><td><code>TownTownHallL2</code></td><td>Fort (L2)</td></tr><tr><td><code>TownMoonwellL2</code></td><td>Fort Well (L2)</td></tr><tr><td><code>TownCannonTowerL2</code></td><td>Fort Tower (L2)</td></tr><tr><td><code>TownTownHallL3</code></td><td>Keep (L3)</td></tr><tr><td><code>TownMoonwellL3</code></td><td>Keep Well (L3)</td></tr><tr><td><code>TownCannonTowerL3</code></td><td>Keep Tower (L3)</td></tr></tbody></table></div>
+<p><strong>Braxis Units</strong></p>
+<div class="table-scroll"><table><thead><tr><th>Unit Type ID</th><th>Notes</th></tr></thead><tbody><tr><td><code>ZergZergling</code></td><td>Zergling</td></tr><tr><td><code>ZergBaneling</code></td><td>Baneling</td></tr><tr><td><code>ZergHydralisk</code></td><td>Hydralisk</td></tr><tr><td><code>ZergGuardian</code></td><td>Guardian</td></tr><tr><td><code>ZergUltralisk</code></td><td>Ultralisk</td></tr></tbody></table></div>
+<h4 id="minion-xp-tables">Minion XP Tables</h4>
+<p>Just going to copy the minion XP arrays from the code. Tomb of the Spider Queen apparently has a different XP table for everything except catapults. Maxes out at 30 minutes. Minions are assigned XP values at Unit Born time (not when they die, so you can't like stack up minions and get bonus XP).</p>
+<div class="codeblock"><span class="code-lang">javascript</span><pre><code>const MinionXP = {
+  FootmanMinion:  [70, 71, 72, 73, 74, 76, 77, 78, 79, 80, 82, 83, 84, 85, 86, 88, 89, 90, 91, 92, 94, 95, 96, 97, 98, 100, 101, 102, 103, 104, 106],
+  WizardMinion:   [62, 64, 66, 67, 69, 71, 73, 75, 76, 78, 80, 82, 84, 85, 87, 89, 91, 93, 94, 96, 98, 100, 102, 103, 105, 107, 109, 111, 112, 114, 116],
+  RangedMinion:   [60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120],
+  CatapultMinion: [1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 35, 36, 37]
+};
+
+const TombMinionXP = {
+  FootmanMinion: [55, 56, 57, 58, 59, 61, 62, 63, 64, 65, 67, 68, 69, 70, 71, 73, 74, 75, 76, 77 ,79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 90, 92],
+  WizardMinion:  [51, 53, 55, 56, 58, 60, 62, 64, 65, 67, 69, 71, 73, 74, 76, 78, 80, 82, 83, 85, 87, 89, 91, 92, 94, 96, 98, 100, 101, 103, 105],
+  RangedMinion:  [51, 53, 55, 57, 59, 61, 63, 65, 67, 69, 71, 73, 75, 77, 79, 81, 83, 85, 87, 89, 91, 93, 95, 97, 99, 101, 103, 105, 107, 109, 111],
+  CatapultMinion: [1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 35, 36, 37]
+};</code></pre></div>
+<h3 id="tracker2">Unit Died (NNet.Replay.Tracker.SUnitDiedEvent), _eventid = 2</h3>
+<p>Fired when a unit dies. This includes structures, which are just units that don't move.</p>
+<p>Contents:</p>
+<ul><li>Death Game Loop: <code>event._gameloop</code></li><li>Unit Tag Index: <code>event.m_unitTagIndex</code></li><li>Unit Recycle Tag: <code>event.m_unitTagRecycle</code> - The recycle tag and unit tag can be used to
+uniquely identify a unit. Can use something as simple as <code>m_unitTagIndex-m_unitTagRecycle</code> to identify units.
+The tags are the only things that show up in the death event, so I hope you saved them.</li><li>Killer Tracker ID: <code>event.m_killerPlayerId</code> - Tracker ID for the person that killed the unit.
+It could be <code>null</code>, which happens in Braxis under really specific circumstances.</li></ul>
+<h3 id="tracker3">Unit Owner Change (NNet.Replay.Tracker.SUnitOwnerChangeEvent), _eventid = 3</h3>
+<p>Fired when a unit gets controlled by a different player. Typically, this is used with vehicles (dragon knight, garden terror, protector, etc.).</p>
+<p>Contents:</p>
+<ul><li>Event Loop: <code>event._gameloop</code></li><li>Controlling Player: <code>even.m_controlPlayerId</code> - If this is 0, that means no player controls
+the unit. Player 11 is blue team, player 12 is red team. Otherwise this is the Tracker Player ID.</li><li>Unit Tag Index: <code>event.m_unitTagIndex</code></li><li>Unit Recycle Tag: <code>event.m_unitTagRecycle</code> - The recycle tag and unit tag can be used to
+uniquely identify a unit. Can use something as simple as <code>m_unitTagIndex-m_unitTagRecycle</code> to identify units.
+The tags are the only things that show up in the death event, so I hope you saved them.</li></ul>
+<p>This event can be used to determine who controls a vehicle (garden terror, dragon knight), or a beacon/shrine on Braxis/Dragon Shire. See the <a href="#beacon">Beacon Control</a> for additional details.</p>
+<h3 id="tracker10">Stat Events (NNet.Replay.Tracker.SStatGameEvent), _eventid 10</h3>
+<p>Stat events all have an additional <code>m_eventName</code> parameter which determines what data they contain. A list of relevant game events follows. For all of these objects, <code>_eventid = 10</code>.</p>
+<h4 id="player-init">Player Init</h4>
+<p>Event Name: <code>PlayerInit</code></p>
+<p>Every player that controls a Hero in the game is initialized here. Observers do not show up. The ID value referenced here is used in future Stat Events and can be assodicated with a ToonHandle to uniquely identify players.</p>
+<p>Contents:</p>
+<ul><li>Tracker PlayerID: <code>event.m_intData[0].m_value</code></li><li>ToonHandle: <code>event.m_intData[1].m_value</code></li></ul>
+<h4 id="gates-open">Gates Open</h4>
+<p>Event Name: <code>GatesOpen</code></p>
+<p>This event marks match time 0:00. So far, every single match has started 610 loops after loading, but if that value changes, use this event to determine which loop is at 0:00.</p>
+<p>No relevant contents. Use <code>_gameloop</code> to access the match start loop.</p>
+<h4 id="end-of-game-talent-choices">End of Game Talent Choices</h4>
+<p>Event Name: <code>EndOfGameTalentChoices</code></p>
+<p>Contents:</p>
+<ul><li>Tracker PlayerID: <code>event.m_intData[0].m_value</code></li><li>Level: <code>event.m_intData[1].m_value</code></li><li>Talents: Stored in <code>event.m_stringData[]</code> with <code>m_key = Tier [1/2/3/4/5/6/7] Choice</code>. That would be indicies <code>3-9</code>. Talent ID is in <code>m_value</code>.
+Recommended to use heroes-talents to resolve the interal talent name.</li><li>Win/Loss: <code>event.m_stringData[1].m_value</code> - <code>Win</code> if the player won, <code>Loss</code> if the player lost.</li><li>Hero: <code>event.m_stringData[0].m_value</code> - Appears to be the internal hero name prefixed with <code>Hero</code></li><li>Map: <code>event.m_stringData[2].m_value</code> - Internal map name</li></ul>
+<h4 id="periodic-xp-breakdown">Periodic XP Breakdown</h4>
+<p>Event Name: <code>PeriodicXPBreakdown</code></p>
+<p>Contents (XP values are in fixed data, divide by <code>4096</code> to get correct values):</p>
+<ul><li>Minion XP: <code>event.m_fixedData[2].m_value</code></li><li>Creep XP: <code>event.m_fixedData[3].m_value</code></li><li>Structure XP: <code>event.m_fixedData[4].m_value</code></li><li>Hero XP: <code>event.m_fixedData[5].m_value</code></li><li>Trickle XP: <code>event.m_fixedData[6].m_value</code></li><li>Team: <code>event.m_intData[0].m_value</code> - 1 for blue, 2 for red</li><li>Team Level: <code>event.m_intData[1].m_value</code> - Current team level</li></ul>
+<p>These events are found every minute in the replay file.</p>
+<h4 id="end-of-game-xp-breakdown">End of Game XP Breakdown</h4>
+<p>Event Name: <code>EndOfGameXPBreakdown</code></p>
+<p>Contents:</p>
+<ul><li>Minion XP: <code>event.m_fixedData[0].m_value</code></li><li>Creep XP: <code>event.m_fixedData[1].m_value</code></li><li>Structure XP: <code>event.m_fixedData[2].m_value</code></li><li>Hero XP: <code>event.m_fixedData[3].m_value</code></li><li>Trickle XP: <code>event.m_fixedData[4].m_value</code></li><li>Tracker PlayerID: <code>event.m_intData[0].m_value</code></li></ul>
+<p>For some reason this isn't attached to teams and instead is written per-player. As far as I can tell, this is the same for every player.</p>
+<h4 id="player-death">Player Death</h4>
+<p>Event Name: <code>PlayerDeath</code></p>
+<p>Contents:</p>
+<ul><li>Killed Tracker Player ID: <code>event.m_intData[0].m_value</code> - The player that died is always at index 0.</li><li>Killing Player Tracker IDs: <code>event.m_intData[1+].m_value</code> - This is a variable length array. The <code>m_key</code> value
+for killing players is <code>KillingPlayer</code> if you want to make sure you have the right data.</li><li>X Location: <code>event.m_fixedData[0].m_value</code> - Fixed data, divide by 4096</li><li>Y Location: <code>event.m_fixedData[1].m_value</code> - Fixed data, divide by 4096</li></ul>
+<h4 id="regen-globe-picked-up">Regen Globe Picked Up</h4>
+<p>Event Name: <code>RegenGlobePickedUp</code></p>
+<p>Contents:</p>
+<ul><li>Tracker PlayerID: <code>event.m_intData[0].m_value</code></li></ul>
+<h4 id="level-up">Level Up</h4>
+<p>Event Name: <code>LevelUp</code></p>
+<p>This is fired once per player. So every time a team levels, up, you'll get like 5 of these events.</p>
+<p>Contents:</p>
+<ul><li>Level: <code>event.m_intData[1].m_value</code></li><li>Tracker PlayerID: <code>event.m_intData[0].m_value</code></li></ul>
+<h4 id="mercenary-camp-captured">Mercenary Camp Captured</h4>
+<p>Event Name: <code>JungleCampCapture</code></p>
+<p>Fired when a team captures any mercenary camp.</p>
+<p>Contents:</p>
+<ul><li>Team: <code>event.m_fixedData[0].m_value</code> - Team in <strong>fixed integer</strong> format. 1: blue, 2: red after resolving.</li><li>Camp Type: <code>event.m_stringData[0].m_value</code> - Camp type. Usually not particularly useful (says stuff like <code>siege</code> or <code>bruiser</code>).</li></ul>
+<p>Special note for Towers of Doom: If the Camp Type is <code>Boss Camp</code> on that map, that's the boss that fires 4 shots at the core.</p>
+<h4 id="end-of-game-upvote">End of Game Upvote</h4>
+<p>Event Name: <code>EndOfGameUpVotesCollected</code></p>
+<p>This keeps a running tally of the number of upvotes each player got. You can use it to identify both who got the vote and who gave the vote.</p>
+<p>Contents:</p>
+<ul><li>Upvoted Tracker PlayerID: <code>event.m_intData[0].m_value</code></li><li>Voter Tracker PlayerID: <code>event.m_intData[1].m_value</code></li><li>Number of Current Votes: <code>event.m_intData[2].m_value</code></li></ul>
+<h4 id="spray-used">Spray Used</h4>
+<p>Event Name: <code>LootSprayUsed</code></p>
+<p>Contents:</p>
+<ul><li>ToonHandle: <code>event.m_stringData[1].m_value</code></li><li>Kind: <code>event.m_stringData[2].m_value</code> - Spray internal ID</li><li>X Location: <code>event.m_fixedData[0].m_value</code></li><li>Y Location: <code>event.m_fixedData[1].m_value</code></li></ul>
+<h4 id="voice-line-used">Voice Line Used</h4>
+<p>Event Name: <code>LootVoiceLineUsed</code></p>
+<p>Contents:</p>
+<ul><li>ToonHandle: <code>event.m_stringData[1].m_value</code></li><li>Kind: <code>event.m_stringData[2].m_value</code> - Voice Line internal ID</li><li>X Location: <code>event.m_fixedData[0].m_value</code></li><li>Y Location: <code>event.m_fixedData[1].m_value</code></li></ul>
+<h4 id="sky-temple-shot-fired">Sky Temple: Shot Fired</h4>
+<p>Event Name: <code>SkyTempleShotsFired</code></p>
+<p>The event name says shots but it's really just 1 as far as I can tell.</p>
+<p>Contents:</p>
+<ul><li>Team: <code>event.m_intData[2].m_value</code> - 1: blue, 2: red</li><li>Damage: <code>event.m_fixedData[0].m_value</code></li></ul>
+<h4 id="sky-temple-temple-captured">Sky Temple: Temple Captured</h4>
+<p>Event Name: <code>SkyTempleCaptured</code></p>
+<p>I don't actually use this one so I forget what's in it.</p>
+<h4 id="towers-of-doom-altar-captured">Towers of Doom: Altar Captured</h4>
+<p>Event Name: <code>Altar Captured</code></p>
+<p>Yes there is a space in the event name. Yes it is inconsistent with most of the other event names. This is the event that indicates when a tower gets captured on the Towers of Doom map.</p>
+<p>Contents:</p>
+<ul><li>Team: <code>event.m_intData[0].m_value</code> - 1: blue, 2: red</li><li>Owned: <code>event.m_intData[1].m_value</code> - This is the number of forts controlled by the capturing team.
+The amount of damage dealt is this value +1 as each team does at least 1 damage baseline.</li></ul>
+<h4 id="towers-of-doom-six-town-event-start">Towers of Doom: Six Town Event Start</h4>
+<p>Event Name: <code>Six Town Event Start</code></p>
+<p>This event indicates that one team owns all six forts on the map. This marks the beginning of such an event. Note that the tracker does not track core shots fired during the six town event.</p>
+<p>Contents:</p>
+<ul><li>Team: <code>event.m_intData[0].m_value</code> - 1: blue, 2: red</li></ul>
+<h4 id="towers-of-doom-six-town-event-end">Towers of Doom: Six Town Event End</h4>
+<p>Event Name: <code>Six Town Event End</code></p>
+<p>This is the matching event for Six Town Event Start. It may sometimes not actually show up in the replay. This may occur due to the game ending before the other team can recapture a fort.</p>
+<p>Contents:</p>
+<ul><li>Team: <code>event.m_intData[0].m_value</code> - 1: blue, 2: red</li></ul>
+<h4 id="towers-of-doom-fort-captured">Towers of Doom: Fort Captured</h4>
+<p>Event Name: <code>Town Captured</code></p>
+<p>Emitted when a team captures a fort.</p>
+<p>Contents:</p>
+<ul><li>ownedBy: <code>event.m_intData[0].m_value</code> - Team AI player that now controls the building. Subtract by 10 to get team 1 (blue)
+or team 2 (red) as normal.</li></ul>
+<h4 id="battlefield-of-eternity-immortal-defeated">Battlefield of Eternity: Immortal Defeated</h4>
+<p>Event Name: <code>Immortal Defeated</code></p>
+<p>This title is a bit misleading, as it indicates when the immortal fight completes, rather than when the immortal summoned by a team dies.</p>
+<p>Contents:</p>
+<ul><li>winner: <code>event.m_intData[1].m_value</code> - Team ID. 1: blue, 2: red</li><li>duration: <code>event.m_intData[2].m_value</code> - How long the immortals were up for</li><li>power: <code>event.m_fixedData[0].m_value</code> - Amount of shielding the Immortal has on spawn</li></ul>
+<h4 id="cursed-hollow-tribute-collected">Cursed Hollow: Tribute Collected</h4>
+<p>Event Name: <code>TributeCollected</code></p>
+<p>Pretty self explanatory here. For some reason the team is stored as a fixed precision int, so do the whole divide by 4096 to resolve. I think location is also in here but I don't use it, so I forget if that's true.</p>
+<p>Contents:</p>
+<ul><li>team: <code>event.m_fixedData[0].m_value</code> - Team in <strong>fixed integer</strong> format. 1: blue, 2: red after resolving.</li></ul>
+<h4 id="dragon-shire-dragon-knight-activated">Dragon Shire: Dragon Knight Activated</h4>
+<p>Event Name: <code>DragonKnightActivated</code></p>
+<p>It is possible to identify who controlled the Dragon Knight and the Garden Terror, but it is not stored in the event. See the section about <a href="#vehicles">determining vehicle control</a>.</p>
+<p>Contents:</p>
+<ul><li>Team: <code>event.m_fixedData[0].m_value</code> - Team in <strong>fixed integer</strong> format. 1: blue, 2: red after resolving.</li></ul>
+<h4 id="garden-of-terror-garden-terror-activated">Garden of Terror: Garden Terror Activated</h4>
+<p>Event Name: <code>GardenTerrorActivated</code></p>
+<p>It is possible to identify who controlled the Dragon Knight and the Garden Terror, but it is not stored in the event. See the section about <a href="#vehicles">determining vehicle control</a>.</p>
+<ul><li>Team: <code>event.m_fixedData[0].m_value</code> - Team in <strong>fixed integer</strong> format. 1: blue, 2: red after resolving.</li></ul>
+<h4 id="infernal-shrines-shrine-captured">Infernal Shrines: Shrine Captured</h4>
+<p>Event Name: <code>Infernal Shrine Captured</code></p>
+<p>Contents:</p>
+<ul><li>Winning Team: <code>event.m_intData[1].m_value</code>, 1: blue, 2: red</li><li>Winning Team Score: <code>event.m_intData[2].m_value</code></li><li>Losing Team Score: <code>event.m_intData[3].m_value</code></li></ul>
+<h4 id="infernal-shrines-punisher-defeated">Infernal Shrines: Punisher Defeated</h4>
+<p>Event Name: <code>Punisher Killed</code></p>
+<p>Contents:</p>
+<ul><li>Punisher's Team: <code>event.m_intData[1].m_value</code> - 1: blue, 2: red</li><li>Punisher Type: <code>event.m_stringData[0].m_value</code> - One of <code>Arcane</code>, <code>Frozen</code>, <code>Mortar</code> if I remember right.</li><li>Duration: <code>event.m_intData[2].m_value</code> - How long the punisher was alive for in seconds.</li><li>Siege Damage: <code>event.m_fixedData[0].m_value</code> - Siege damage done in fixed integer format. This is suspect, it seems too low all the time.</li><li>Hero Damage: <code>event.m_fixedData[1].m_value</code> - Hero damage done in fixed integer format. This is also suspect.</li></ul>
+<h4 id="tomb-of-the-spider-queen-webweaver-spawn">Tomb of the Spider Queen: Webweaver Spawn</h4>
+<p>Event Name: <code>SpidersSpawned</code></p>
+<p>Contents:</p>
+<ul><li>Team: <code>event.m_fixedData[0].m_value</code> - Team in <strong>fixed integer</strong> format. 1: blue, 2: red after resolving.</li><li>Score: <code>event.m_intData[1].m_value</code> - Number of gems required for the current spawn.</li></ul>
+<h4 id="braxis-holdout-wave-complete">Braxis Holdout: Wave Complete</h4>
+<p>Event Name: <code>BraxisHoldoutMapEventComplete</code></p>
+<p>Contents:</p>
+<ul><li>Blue Team Progress: <code>event.m_fixedData[0].m_value</code></li><li>Red Team Progress: <code>event.m_fixedData[1].m_value</code></li></ul>
+<h3 id="tracker11">Score (NNet.Replay.Tracker.SScoreResultEvent), _eventid = 11</h3>
+<p>This event contains the end of game stats (hero damage, xp contribution, etc.).</p>
+<p>Contents:</p>
+<ul><li>Score Array: <code>event.m_instanceList</code> - A long array containing objects for each individual score
+component. Each score array object contains the following elements<ul><li>Field Name: <code>event.m_instanceList[].m_name</code> - ID of the score element</li><li>Field Values: <code>event.m_instanceList[].m_values</code> - An array of value objects for each stat.
+Stats in this array are indexed by the Player Tracker ID (as in TrackerID 1 has stats at index 1).
+Obtain the value of the stat with <code>event.m_instanceList[].m_values[][0].m_value</code>. (The type of <code>m_values[]</code> is
+an array with one object in it, thus the extra <code>[0]</code> access).</li></ul></li></ul>
+<h4 id="useful-score-ids">Useful Score IDs</h4>
+<p>This is a non-exhaustive list. There are a lot of events that start with <code>Wins</code> that I skip because it appears to be used mostly for daily quest tracking. They are not listed in this table.</p>
+<div class="table-scroll"><table><thead><tr><th>Score ID</th><th>Formatted Name</th><th>Notes</th></tr></thead><tbody><tr><td><code>Takedowns</code></td><td>Takedowns</td><td><code>SoloKill</code> + <code>Assists</code></td></tr><tr><td><code>Deaths</code></td><td>Deaths</td><td></td></tr><tr><td><code>TownKills</code></td><td>Town Kills</td><td>Unclear what a 'Town Kill' is</td></tr><tr><td><code>SoloKill</code></td><td>Solo Kills</td><td>This is the value that shows up in the &quot;Kills&quot; column of the in-game stats. It is not a list of kills where no one else assisted.</td></tr><tr><td><code>Assists</code></td><td>Assists</td><td></td></tr><tr><td><code>MetaExperience</code></td><td>Team Experience</td><td>Overall Team XP</td></tr><tr><td><code>Level</code></td><td>Level</td><td></td></tr><tr><td><code>TeamTakedowns</code></td><td>Team Takedowns</td><td>Total Team Takedowns</td></tr><tr><td><code>ExperienceContribution</code></td><td>Experience Contribution</td><td></td></tr><tr><td><code>Healing</code></td><td>Healing</td><td>Usually 0 unless it's displayed on the scoreboard. Blaze is an exception to this.</td></tr><tr><td><code>SiegeDamage</code></td><td>Siege Damage</td><td></td></tr><tr><td><code>StructureDamage</code></td><td>Structure Damage</td><td>Damage specifically to structures</td></tr><tr><td><code>MinionDamage</code></td><td>Minion Damage</td><td>Damage to lane minions</td></tr><tr><td><code>HeroDamage</code></td><td>Hero Damage</td><td></td></tr><tr><td><code>MercCampCaptures</code></td><td>Merc Camp Captures</td><td></td></tr><tr><td><code>WatchTowerCaptures</code></td><td>Watch Tower Captures</td><td>The &quot;eyes&quot;</td></tr><tr><td><code>SelfHealing</code></td><td>Self Healing</td><td>This is a little weird because it doesn't count if you use a targeted healing ability (like Malf Q) on yourself.</td></tr><tr><td><code>TimeSpentDead</code></td><td>Time Spent Dead</td><td>In seconds</td></tr><tr><td><code>TimeCCdEnemyHeroes</code></td><td>CC Time</td><td>In seconds</td></tr><tr><td><code>CreepDamage</code></td><td>Creep Damage</td><td>Merc Camp / non-lane minion damage</td></tr><tr><td><code>SummonDamage</code></td><td>Summon Damage</td><td>I think this is damage done <em>to</em> summoned units (like Anub's beetles) not damage done by summoned units</td></tr><tr><td><code>Tier1Talent</code></td><td>Level 1 Talent</td><td>Tier 1 internal talent ID (int)</td></tr><tr><td><code>Tier2Talent</code></td><td>Level 4 Talent</td><td>Tier 2 internal talent ID (int)</td></tr><tr><td><code>Tier3Talent</code></td><td>Level 7 Talent</td><td>Tier 3 internal talent ID (int)</td></tr><tr><td><code>Tier4Talent</code></td><td>Heroic Talent</td><td>Tier 4 internal talent ID (int)</td></tr><tr><td><code>Tier5Talent</code></td><td>Level 13 Talent</td><td>Tier 5 internal talent ID (int)</td></tr><tr><td><code>Tier6Talent</code></td><td>Level 16 Talent</td><td>Tier 6 internal talent ID (int)</td></tr><tr><td><code>Tier7Talent</code></td><td>Storm Talent</td><td>Tier 7 internal talent ID (int)</td></tr><tr><td><code>DamageTaken</code></td><td>Damage Taken</td><td>This is non-zero only if Blizzard decided to classify the hero as a tank and store the stat.</td></tr><tr><td><code>Role</code></td><td>Role</td><td>Role Stat, doesn't seem to be used right now?</td></tr><tr><td><code>KilledTreasureGoblin</code></td><td>Killed Treasure Goblin</td><td>Remember the treasure goblin event</td></tr><tr><td><code>GameScore</code></td><td>Game Score</td><td>I actually forget what this is</td></tr><tr><td><code>HighestKillStreak</code></td><td>Highest Kill Streak</td><td></td></tr><tr><td><code>TeamLevel</code></td><td>Team Level</td><td>This should be the same as Level</td></tr><tr><td><code>ProtectionGivenToAllies</code></td><td>Shielding</td><td></td></tr><tr><td><code>TimeSilencingEnemyHeroes</code></td><td>Silence Time</td><td>In seconds</td></tr><tr><td><code>TimeRootingEnemyHeroes</code></td><td>Root Time</td><td>In seconds</td></tr><tr><td><code>TimeStunningEnemyHeroes</code></td><td>Stun Time</td><td>In seconds</td></tr><tr><td><code>ClutchHealsPerformed</code></td><td>Clutch Heals</td><td></td></tr><tr><td><code>EscapesPerformed</code></td><td>Escapes Performed</td><td>Dunno how it defines this</td></tr><tr><td><code>VengeancesPerformed</code></td><td>Revenge Kills</td><td></td></tr><tr><td><code>TeamfightEscapesPerformed</code></td><td>Team Fight Escapes</td><td></td></tr><tr><td><code>OutnumberedDeaths</code></td><td>Deaths While Outnumbered</td><td>The &quot;do you get ganked a lot and die&quot; stat.</td></tr><tr><td><code>TeamfightHealingDone</code></td><td>Team Fight Healing</td><td></td></tr><tr><td><code>TeamfightDamageTaken</code></td><td>Team Fight Damage Taken</td><td>The team fight version of this stat shows up for everyone</td></tr><tr><td><code>TeamfightHeroDamage</code></td><td>Team Fight Hero Damage Dealt</td><td></td></tr><tr><td><code>OnFireTimeOnFire</code></td><td>Time On Fire</td><td></td></tr><tr><td><code>LunarNewYearSuccesfulArtifactTurnIns</code></td><td>Lunar New Year Event Turn Ins</td><td></td></tr><tr><td><code>TimeOnPoint</code></td><td>Time On Point</td><td></td></tr><tr><td><code>TimeInTemple</code></td><td>Time In Temple</td><td></td></tr><tr><td><code>TimeOnPayload</code></td><td>Time on Payload</td><td></td></tr><tr><td><code>CageUnlocksInterrupted</code></td><td>Cage Unlocks Interrupted</td><td>Alterac Pass</td></tr></tbody></table></div>
+<h4 id="awards">Awards</h4>
+<p>The awards Booleans (the stats that end with <code>Boolean</code>) will be <code>true</code> if the player receieved the named award. <code>false</code> otherwise. These are all false in Custom games.</p>
+<div class="table-scroll"><table><thead><tr><th>Score ID</th><th>Description</th><th>In-game Award Name</th></tr></thead><tbody><tr><td><code>EndOfMatchAwardMVPBoolean</code></td><td>MVP</td><td>MVP</td></tr><tr><td><code>EndOfMatchAwardHighestKillStreakBoolean</code></td><td>Highest Kill Streak Award</td><td>Dominator</td></tr><tr><td><code>EndOfMatchAwardMostVengeancesPerformedBoolean</code></td><td>Revenge Kills Award</td><td>Avenger</td></tr><tr><td><code>EndOfMatchAwardMostDaredevilEscapesBoolean</code></td><td>Most Daredevil Escapes Award</td><td>Daredevil</td></tr><tr><td><code>EndOfMatchAwardMostEscapesBoolean</code></td><td>Escape Artist</td><td>Escape Artist</td></tr><tr><td><code>EndOfMatchAwardMostXPContributionBoolean</code></td><td>XP Contribution Award</td><td>Experienced</td></tr><tr><td><code>EndOfMatchAwardMostHeroDamageDoneBoolean</code></td><td>Most Hero Damage Award</td><td>Painbringer</td></tr><tr><td><code>EndOfMatchAwardMostKillsBoolean</code></td><td>Most Kills Award</td><td>Finisher</td></tr><tr><td><code>EndOfMatchAwardHatTrickBoolean</code></td><td>Hat Trick (first 3 kills of the match)</td><td>Hat Trick</td></tr><tr><td><code>EndOfMatchAwardClutchHealerBoolean</code></td><td>Clutch Healer</td><td>Clutch Healer</td></tr><tr><td><code>EndOfMatchAwardMostProtectionBoolean</code></td><td>Most Protection Award</td><td>Protector</td></tr><tr><td><code>EndOfMatchAward0DeathsBoolean</code></td><td>No Deaths Award</td><td>Sole Survivor</td></tr><tr><td><code>EndOfMatchAwardMostSiegeDamageDoneBoolean</code></td><td>Most Siege Damage Award</td><td>Siege Master</td></tr><tr><td><code>EndOfMatchAwardMostDamageTakenBoolean</code></td><td>Most Damage Taken Award</td><td>Bulwark</td></tr><tr><td><code>EndOfMatchAward0OutnumberedDeathsBoolean</code></td><td>No Deaths While Outnumbered Award</td><td>Team Player</td></tr><tr><td><code>EndOfMatchAwardMostHealingBoolean</code></td><td>Most Healing Award</td><td>Main Healer</td></tr><tr><td><code>EndOfMatchAwardMostStunsBoolean</code></td><td>Most Stuns Award</td><td>Stunner</td></tr><tr><td><code>EndOfMatchAwardMostRootsBoolean</code></td><td>Most Roots Award</td><td>Trapper</td></tr><tr><td><code>EndOfMatchAwardMostSilencesBoolean</code></td><td>Most Silences Award</td><td>Silencer</td></tr><tr><td><code>EndOfMatchAwardMostMercCampsCapturedBoolean</code></td><td>Most Merc Camps Award</td><td>Headhunter</td></tr><tr><td><code>EndOfMatchAwardMapSpecificBoolean</code></td><td>Objective Award, appears to be unused right now</td><td>Map Objective</td></tr><tr><td><code>EndOfMatchAwardMostDragonShrinesCapturedBoolean</code></td><td>Most Dragon Shrines Captured Award</td><td>Shriner</td></tr><tr><td><code>EndOfMatchAwardMostCurseDamageDoneBoolean</code></td><td>Most Curse Damage Done Award</td><td>Master of the Curse</td></tr><tr><td><code>EndOfMatchAwardMostCoinsPaidBoolean</code></td><td>Most Coins Paid Award</td><td>Moneybags</td></tr><tr><td><code>EndOfMatchAwardMostImmortalDamageBoolean</code></td><td>Most Immortal Damage Award</td><td>Immortal Slayer</td></tr><tr><td><code>EndOfMatchAwardMostDamageDoneToZergBoolean</code></td><td>Most Damage Done To Zerg Award</td><td>Zerg Crusher</td></tr><tr><td><code>EndOfMatchAwardMostDamageToPlantsBoolean</code></td><td>Most Damage Done To Plants Award</td><td>Garden Terror</td></tr><tr><td><code>EndOfMatchAwardMostDamageToMinionsBoolean</code></td><td>Most Damage Done To Shrine Minions (Infernal Shrines)</td><td>Guardian Slayer</td></tr><tr><td><code>EndOfMatchAwardMostTimeInTempleBoolean</code></td><td>Most Time In Temple Award</td><td>Temple Master</td></tr><tr><td><code>EndOfMatchAwardMostGemsTurnedInBoolean</code></td><td>Most Gems Turned In Award</td><td>Jeweler</td></tr><tr><td><code>EndOfMatchAwardMostSkullsCollectedBoolean</code></td><td>Most Skulls Collected Award</td><td>Skull Collector</td></tr><tr><td><code>EndOfMatchAwardMostAltarDamageDone</code></td><td>Most Altar Damage Done Award (Towers of Doom)</td><td>Cannoneer</td></tr><tr><td><code>EndOfMatchAwardMostNukeDamageDoneBoolean</code></td><td>Most Nuke Damage Done Award</td><td>Da Bomb</td></tr><tr><td><code>EndOfMatchAwardMostTeamfightDamageTakenBoolean</code></td><td>Most Team Fight Damage Taken Award</td><td>Guardian</td></tr><tr><td><code>EndOfMatchAwardMostTeamfightHealingDoneBoolean</code></td><td>Most Team Fight Healing Done Award</td><td>Combat Medic</td></tr><tr><td><code>EndOfMatchAwardMostTeamfightHeroDamageDoneBoolean</code></td><td>Most Team Fight Hero Damage Done Award</td><td>Scrapper</td></tr><tr><td><code>EndOfMatchAwardGivenToNonwinner</code></td><td>End of Match Award Given to Non Winner, internal</td><td></td></tr><tr><td><code>EndOfMatchAwardMostTimePushingBoolean</code></td><td>Most Time Pushing Award</td><td>Pusher</td></tr><tr><td><code>EndOfMatchAwardMostTimeOnPointBoolean</code></td><td>Most Time on Point Award</td><td>Point Guard</td></tr><tr><td><code>EndOfMatchAwardMostInterruptedCageUnlocksBoolean</code></td><td>Most Interrupted Cage Unlocks</td><td></td></tr></tbody></table></div>
+<h3 id="tracker13">Hero Banned (NNet.Replay.Tracker.SHeroBannedEvent), _eventID = 13</h3>
+<p>I don't actually use this event because it's easier to just pull from the <code>attributeevents</code> data, as that's in a fixed location. But it does exist. I forget the exact contents but the hero name is not in a useful format. It appears to be the internal hero name, which unless you want to manually build that index, is not something that is easily converted to an actual hero name.</p>
+<h3 id="tracker14">Hero Picked (NNet.Replay.Tracker.SHeroPickedEvent), _eventID = 14</h3>
+<p>Indicates that a player picked a hero. These events will be in draft order, so the first one you see in the <code>trackerevents</code> is the first pick. I only use this event for pick order.</p>
+<p>Contents:</p>
+<ul><li>Controlling Player ID: <code>event.m_controllingPlayer</code> - Note that this is the one ID that is <strong>NOT</strong> the tracker ID!
+This is the Working Set Slot ID as described in the players section.</li><li>Hero Name: <code>event.m_hero</code> - The internal hero name, which is difficult to map back
+to a hero without manually building up that table. I don't use this and instead retrieve hero attribute names
+from the <code>attributeevents</code> data, and
+map back to display hero name with the <a href="https://github.com/heroespatchnotes/heroes-talents">heroes-talents</a> repository data.</li></ul>
+<h2 id="message-events">Message Events</h2>
+<p>These consist of pings and text messages sent through the game interface. Team chat is recorded for your team (so no you can't see the other team's chat in the replay). Party chat is not included if you were in a party.</p>
+<p>Common Contents:</p>
+<div class="codeblock"><span class="code-lang">text</span><pre><code>{
+  _eventid: [int],
+  _event: [string],
+  _gameloop: [int],
+  _userid: {
+    m_userId: [int]
+  }
+}</code></pre></div>
+<p>All message events have the above contents. The user ID is the Lobby ID as described in the Players section. <code>_eventid</code> will be one of the following and is used to identify what kind of message the event is. <code>_event</code> contains a string representation of the event.</p>
+<div class="table-scroll"><table><thead><tr><th><code>_eventid</code></th><th>Name</th><th>Notes</th></tr></thead><tbody><tr><td>0</td><td><a href="#chat">Chat</a></td><td>Chat message</td></tr><tr><td>1</td><td><a href="#ping">Ping</a></td><td>Ping</td></tr><tr><td>2</td><td>Loading Progress</td><td>You can use this to figure out who's loading the slowest I guess.</td></tr><tr><td>3</td><td>Server Ping</td><td>Not sure what this does really.</td></tr><tr><td>4</td><td>Reconnect Notify</td><td>Can use to determine who DC'd</td></tr><tr><td>5</td><td><a href="#playerAnnounce">Player Announce</a></td><td>An announcement ping (health, mana, etc.)</td></tr></tbody></table></div>
+<h3 id="chat">Chat, _eventid = 0</h3>
+<p>A text message sent to an in-game channel.</p>
+<p>Contents:</p>
+<ul><li>Message Contents: <code>m_string</code></li><li>Message Scope: <code>m_recipient</code> - Integer. Relevant values are 0 (All), 1 (Allies/Team), 4 (Observers)</li></ul>
+<h3 id="ping">Ping, _eventid = 1</h3>
+<p>A map ping.</p>
+<p>Contents:</p>
+<ul><li>Location: <code>m_point</code> - contains fields <code>x</code> and <code>y</code> in what appears to be fixed integer format</li><li>Message Scope: <code>m_recipient</code> - Integer. Relevant value are 0 (All), 1 (Allies/Team), 4 (Observers)</li></ul>
+<h3 id="playerAnnounce">Player Announce, _eventid = 5</h3>
+<p>A player announcment (health, mana, etc.)</p>
+<p>Contents:</p>
+<ul><li>Type: <code>m_announcement</code> - Announcement type. An object containing the type and target of the announcement.
+Not explored too much of this. Known values for this field are detailed in the table below.</li><li>Link: <code>m_announceLink</code> - Not sure what this field is.</li><li>Unit Tags?: <code>m_unitTag</code> and <code>m_otherUnitTag</code> - Appaear to also be in some sort of fixed integer format. Presumably
+links up with the unit tag from the tracker events, but this is untested.</li></ul>
+<h4 id="announcement-types">Announcement Types</h4>
+<p>Keys are string keys for an object.</p>
+<div class="table-scroll"><table><thead><tr><th>Key</th><th>Value</th><th>Notes</th></tr></thead><tbody><tr><td><code>&quot;None&quot;</code></td><td></td><td>Not sure really what this does</td></tr><tr><td><code>&quot;Ability&quot;</code></td><td>?</td><td>This indicates the cooldown of the selected ability. I think the contents are the ability ID, but haven't checked recently</td></tr><tr><td><code>&quot;Behavior&quot;</code></td><td>?</td><td>Unknown</td></tr><tr><td><code>&quot;Vitals&quot;</code></td><td>Integer</td><td>0 = Health, 2 = Mana, 1 = ???</td></tr></tbody></table></div>
+<h2 id="game-events">Game Events</h2>
+<p>Every action executed by all players in the match. The results of said actions can only be fully resolved by running the game in a game client with the same version as the replay (which is why HotS downloads the required files and launches a different client when viewing older replays).</p>
+<p>The only thing I use this for right now is b-step detection, taunts, and dances The game event IDs can change from build to build, so this will be to the best of my knowledge. Use the player Lobby ID to resolve <code>event._userid.m_userId</code> to a player.</p>
+<p>Common elements:</p>
+<div class="codeblock"><span class="code-lang">text</span><pre><code>{
+  _userid: [Player Lobby ID (int)],
+  _eventid: int,
+}</code></pre></div>
+<p>There are a lot more events in here, but these are mostly very cryptic. Feel free to decompress these events and look manually, but be warned that it's going to be a ~100MB json file.</p>
+<h3 id="player-back-b">Player Back (b)</h3>
+<p>A b-step is just a series of repeated b commands. My parser tracks these events and as long as the presses are fast enough (within 16 frames), it marks the series of presses as a b-step. <code>m_abil</code> may be null so check that before accessing.</p>
+<div class="table-scroll"><table><thead><tr><th><code>_eventid</code></th><th><code>m_abil.m_abilLink</code></th><th>For Build</th></tr></thead><tbody><tr><td>27</td><td>200</td><td>&lt;61872, this was around the first time I noticed it break so this period is a little iffy</td></tr><tr><td>27</td><td>119</td><td>&gt;= 61872 I think, if not that build number then definitely &gt;= 63070, &lt; 68740</td></tr><tr><td>27</td><td>116</td><td>&gt;= 68740, &lt; 70682</td></tr><tr><td>27</td><td>112</td><td>&gt;= 70682, &lt; 77525</td></tr><tr><td>27</td><td>114</td><td>Current</td></tr></tbody></table></div>
+<h3 id="player-taunt">Player Taunt</h3>
+<p><code>m_abil</code> may be null so check that before accessing.</p>
+<div class="table-scroll"><table><thead><tr><th><code>_eventid</code></th><th><code>m_abil.m_abilLink</code></th><th><code>m_abilCmdIndex</code></th><th>For Build</th></tr></thead><tbody><tr><td>27</td><td>19</td><td>4</td><td>&lt; 68740</td></tr><tr><td>27</td><td>22</td><td>4</td><td>Current</td></tr></tbody></table></div>
+<h3 id="player-dance">Player Dance</h3>
+<p><code>m_abil</code> may be null so check that before accessing. I suspect that <code>m_abilCmdIndex</code> relates to the emote wheel, and that indices 1-2 may correspond to sprays, and voice lines. This is unconfimed and also unnecessary, as those events are stored in the tracker events.</p>
+<div class="table-scroll"><table><thead><tr><th><code>_eventid</code></th><th><code>m_abil.m_abilLink</code></th><th><code>m_abilCmdIndex</code></th><th>For Build</th></tr></thead><tbody><tr><td>27</td><td>19</td><td>3</td><td>&lt; 68740</td></tr><tr><td>27</td><td>22</td><td>3</td><td>Current</td></tr></tbody></table></div>
+<h2 id="special-cases-for-map-objectives">Special Cases for Map Objectives</h2>
+<p>Sometimes the tracker doesn't have the data, but other places do.</p>
+<h3 id="braxisWaveDetection">Braxis Holdout</h3>
+<p>Blizzard doesn't tell us what the wave strength actually is at any point in the replay file. But based on the units in the wave we can determine both who won (100%) and the practical percentage of the wave. There are cutoffs where a percent or two doesn't matter, as it doesn't end up spawning a new unit. Wave % values for each unit taken from the <a href="https://heroesofthestorm.gamepedia.com/Zerg_Wave">Heroes of the Storm Gamepedia Wiki</a>.</p>
+<h4 id="determining-when-the-beacons-are-active">Determining when the Beacons are Active</h4>
+<p>As soon as a Braxis wave-specific unit shows up in <code>UnitBorn</code> after the game starts, the beacons are active. Typically these should be two ultralisk units for each team. Astute game observers will note that this is because the ultralisks are physically in cages during the beacon phase. We'll come back to those units later. This process can be repeated once all of the units spawned for this first wave die.</p>
+<h4 id="determining-the-wave-strength">Determining the Wave Strength</h4>
+<p>When the beacons are active, Track the <code>UnitBorn</code> events for Braxis Holdout unit types (listed in the table under <code>UnitBorn</code>). The controlling player should be 11 (blue) or 12 (red). This is the team's AI player. At any point while the beacons are active, the wave strength for each team is computed as shown in the following pseudocode:</p>
+<div class="codeblock"><span class="code-lang">javascript</span><pre><code>function braxisWaveStrength(units) {
+  score = 0.1 * types[ReplayTypes.BraxisUnitType.ZergBaneling];
+  score = Math.max(
+    score,
+    0.25 * (types[ReplayTypes.BraxisUnitType.ZergHydralisk] - 2)
+  );
+  score = Math.max(
+    score,
+    0.35 * (types[ReplayTypes.BraxisUnitType.ZergGuardian] - 1)
+  );
+}</code></pre></div>
+<p>For a reference implementation, see the <a href="https://github.com/ebshimizu/stats-of-the-storm/blob/master/parser/parser.js#L1565">braxisWaveStrength function</a> in the parser. Ultralisks are technically worth 50% each, but they are both present for both teams at all points during the beacon phase, so they're useless for determining wave strength.</p>
+<h4 id="determining-wave-start">Determining Wave Start</h4>
+<p>The most reliable way to find the start of a zerg wave that I've found, is to see when one team's ultralisks die. When an ultralisk is killed at the start of a wave, the <code>UnitDied</code> event has a very specific format. If the ultralisk was killed, and <code>m_killerPlayerId = null</code>, then the team controlling that ultralisk has lost the wave. One or both of the ultralisks may be killed, but there will never be two ultralisks on each team, since that'd be a 100-100 wave. Once this event happens, the wave starts. The wave ends when all zerg units on both teams have died. At this point, you can start watching for a new beacon phase again by monitoring the unit spawns for zerg units.</p>
+<h3 id="warheadNukes">Warhead Junction</h3>
+<p>Credit to <a href="https://github.com/barrett777/Heroes.ReplayParser/blob/1c7815245c9e7691ed30ef8f15d856e803f2788c/Heroes.ReplayParser/Statistics.cs#L100">barret777</a> for figuring this one out.</p>
+<p>We can distinguish a successful nuke launch from an unsuccessful one by tracking how long a certain unit has been active. When a nuke is going to drop, the <code>NukeTargetMinimapIconUnit</code> gets spawend, noted in <code>UnitBorn</code>. If this unit is alove for more than 1.5 seconds, the launch is successful. Otherwise, the launch was interrupted. The spawn location of this unit indicates the nuke drop position on the map.</p>
+<h3 id="volskayaTriglav">Volskaya Foundry</h3>
+<p>The objective is complete when the Triglav Protector unit spawns. This unit has the type <code>VolskayaVehicle</code>, and when it dies the next objective can spawn afterwards.</p>
+<p>Tracking who's in this vehicle is a little difficult. <code>UnitOwnerChange</code> events will fire when someone gets in/out of the vehicle. Since there are two parts (technically two units) on it, and players are allowed to exit the vehicle, you'll have to identify which unit is the pilot and gunner and track that data. I don't track this as it's a lot of data of questionable utility.</p>
+<h3 id="vehicles">Determining Vehicle Control</h3>
+<p>When a single-player vehicle spawns, control can be determined by watching for <code>UnitOwnerChange</code> events after a vehicle spawns. The player ID of that event will be the Tracker Player ID for the player piloting the vehicle.</p>
+<h3 id="mines">Haunted Mines Golem Spawns</h3>
+<p>I haven't been able to find skull count data for these, but when the <code>UnderworldSummonedBoss</code> units get spawned, the golem phase begins. One of these will spawn for each team, identified by IDs 11 and 12.</p>
+<h3 id="beacon">Beacon Control (Dragon Shire, Braxis Holdout)</h3>
+<p>Track the tag and recycle tag of the beacon unit at the start of the game, then track <code>UnitOwnerChange</code> events over the course of the game. When not owned by either team, the ID may be 0. If you're indicating blue team with 0 and red team with 1, you'll need a third value to indicate no team for this event.</p>
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="stat-defs.html"><span class="pager-label">← Previous</span><span class="pager-title">Stat Definitions</span></a><span class="pager-link next empty"></span></nav>
+        <footer class="doc-foot">
+          <span>Source <code>docs/hots-replay-data.md</code></span>
+          <span>Rebuild with <code>node scripts/build-docs.js</code></span>
+        </footer>
+      </article>
+      <nav class="toc"><div class="toc-title">On this page</div><ul class="toc-list"><li><a href="#common-elements">Common Elements</a></li><li><a href="#match-basics">Match Basics</a></li><li><a href="#players">Players</a></li><li><a href="#draft">Draft</a></li><li><a href="#tracker-events">Tracker Events</a></li><li><a href="#message-events">Message Events</a></li><li><a href="#game-events">Game Events</a></li><li><a href="#special-cases-for-map-objectives">Special Cases for Map Objectives</a></li></ul></nav>
+    </div>
+  </div>
+</div>
+<div class="gs" id="global-search" hidden>
+  <div class="gs-backdrop" data-search-close></div>
+  <div class="gs-dialog" role="dialog" aria-modal="true" aria-label="Global search">
+    <div class="gs-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input class="gs-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search titles, sections and content…" aria-label="Search titles, sections and content…">
+      <button class="gs-close" type="button" data-search-close aria-label="Close">Esc</button>
+    </div>
+    <div class="gs-filters">
+      <button class="gs-chip is-on" type="button" data-scope="current">English docs</button>
+      <button class="gs-chip" type="button" data-scope="all">Both languages</button>
+      <span class="gs-count"></span>
+    </div>
+    <div class="gs-results" role="listbox"></div>
+    <div class="gs-foot"><span>↑↓ to select</span><span>Enter to open</span><span>Esc to close</span></div>
+  </div>
+</div>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/doc.js"></script>
+</body>
+</html>

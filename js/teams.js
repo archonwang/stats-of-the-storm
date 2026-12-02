@@ -215,7 +215,7 @@ function updateTeamData(value, text, $elem, force) {
   showTeamLoader();
   $('#teams-page-header .team-name').text(text);
 
-  DB.getTeamData(value, teamsMapDataFilter, loadTeamData);
+  getCachedTeamData(value, teamsMapDataFilter, loadTeamData);
 }
 
 function updateCompareTeamData(value, text, $elem, force) {
@@ -228,7 +228,7 @@ function updateCompareTeamData(value, text, $elem, force) {
   cmpTeamVal = value;
   showTeamLoader();
 
-  DB.getTeamData(value, teamsMapDataFilter, loadTeamComparisonStats);
+  getCachedTeamData(value, teamsMapDataFilter, loadTeamComparisonStats);
 }
 
 function loadTeamData(team, matches, heroData) {

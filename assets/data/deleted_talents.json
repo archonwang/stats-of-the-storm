@@ -1509,5 +1509,200 @@
     "abilityLinks": [
       "Ana|D1"
     ]
+  },
+  {
+    "tooltipId": "AlarakCounterStrike2ndHeroic",
+    "talentTreeId": "AlarakCounterStrikeItem",
+    "name": "Counter-Strike",
+    "description": "Alarak targets an area and channels for 1 second, becoming Protected and Unstoppable. After, if he took damage from an enemy Hero, he sends a shockwave that deals 275 (+4% per level) damage.  This ability will take over Alarak's Trait button.",
+    "icon": "storm_ui_icon_alarak_counterstrike.png",
+    "type": "Heroic",
+    "sort": 1,
+    "cooldown": 30,
+    "abilityId": "Alarak|R2",
+    "abilityLinks": [
+      "Alarak|R2"
+    ]
+  },
+  {
+    "tooltipId": "AlarakDeadlyCharge",
+    "talentTreeId": "AlarakDeadlyChargeSecondHeroic",
+    "name": "Deadly Charge",
+    "description": "After channeling, Alarak charges forward dealing 200 (+4% per level) damage to all enemies in his path. Distance is increased based on the amount of time channeled, up to 1.5 seconds.  Issuing a Move order while this is channeling will cancel it at no cost. Taking damage will interrupt the channeling.",
+    "icon": "storm_ui_icon_alarak_recklesscharge.png",
+    "type": "Heroic",
+    "sort": 2,
+    "cooldown": 45,
+    "abilityId": "Alarak|R1",
+    "abilityLinks": [
+      "Alarak|R1"
+    ]
+  },
+  {
+    "tooltipId": "ArthasEternalHungerFrostmourneHungersTalent",
+    "talentTreeId": "ArthasMasteryEternalHungerFrostmourneHungers",
+    "name": "Eternal Hunger",
+    "description": "Quest: Use Frostmourne Hungers on an enemy Hero.  Reward: Increases the Mana it restores by 4, to a maximum of 40, and its damage by 4.",
+    "icon": "storm_ui_icon_arthas_frostmournehungers_off.png",
+    "type": "Trait",
+    "sort": 2,
+    "isQuest": true,
+    "abilityId": "Arthas|D1",
+    "abilityLinks": [
+      "Arthas|D1"
+    ]
+  },
+  {
+    "tooltipId": "ArthasFrozenWastesFrozenTempestTalent",
+    "talentTreeId": "ArthasMasteryFrozenWastesFrozenTempest",
+    "name": "Frozen Wastes",
+    "description": "Frozen Tempest Mana cost reduced by 2 per second.  Quest: Damage enemy Heroes with Frozen Tempest.  Reward: After damaging enemy Heroes 150 times with Frozen Tempest, the Movement and Attack Speed Slows of Frozen Tempest last an extra 1.5 seconds against enemy Heroes.",
+    "icon": "storm_ui_icon_arthas_frosentempest.png",
+    "type": "E",
+    "sort": 2,
+    "isQuest": true,
+    "abilityId": "Arthas|E1",
+    "abilityLinks": [
+      "Arthas|E1"
+    ]
+  },
+  {
+    "tooltipId": "ArthasEmbraceDeathDeathCoilTalent",
+    "talentTreeId": "ArthasMasteryEmbraceDeathDeathCoil",
+    "name": "Embrace Death",
+    "description": "Death Coil deals more damage and heals more the lower Arthas's current Health is, to a maximum of 100% bonus damage and healing.",
+    "icon": "storm_ui_icon_arthas_deathcoil.png",
+    "type": "Q",
+    "sort": 1,
+    "abilityId": "Arthas|Q1",
+    "abilityLinks": [
+      "Arthas|Q1"
+    ]
+  },
+  {
+    "tooltipId": "ArthasDeathsAdvanceTalent",
+    "talentTreeId": "ArthasDeathsAdvance",
+    "name": "Death's Advance",
+    "description": "Increases Movement Speed by 10%. Frozen Tempest's maximum Movement Speed Slow and Attack Speed Slow increased from 40% to 60%",
+    "icon": "storm_ui_icon_arthas_frosentempest.png",
+    "type": "E",
+    "sort": 3,
+    "abilityId": "Arthas|E1",
+    "abilityLinks": [
+      "Arthas|E1"
+    ]
+  },
+  {
+    "tooltipId": "AzmodanPride",
+    "talentTreeId": "AzmodanPride",
+    "name": "Pride",
+    "description": "After gaining 400 Annihilation, the area of Globe of Annihilation is increased by 15% and it deals 125 additional damage.",
+    "icon": "storm_ui_icon_azmodan_globeofannihilation.png",
+    "type": "Q",
+    "sort": 3,
+    "abilityId": "Azmodan|Q1",
+    "abilityLinks": [
+      "Azmodan|Q1"
+    ]
+  },
+  {
+    "tooltipId": "KerriganRavageSharpenedBlades",
+    "talentTreeId": "KerriganRavageSharpenedBlades",
+    "name": "Sharpened Blades",
+    "description": "Quest: Minions and Heroes that die within 1.5 seconds of being hit by Ravage increase its damage up to a maximum of 75.  Minions grant 1 increased damage and Heroes grant 5 increased damage.  Reward: After reaching a 75 damage increase, Ravage gains 50 additional damage.",
+    "icon": "storm_ui_icon_kerrigan_ravage.png",
+    "type": "Q",
+    "sort": 1,
+    "isQuest": true,
+    "abilityId": "Kerrigan|Q1",
+    "abilityLinks": [
+      "Kerrigan|Q1"
+    ]
+  },
+  {
+    "tooltipId": "MurkyEggHuntTalent",
+    "talentTreeId": "MurkyEggHunt",
+    "name": "Egg Hunt",
+    "description": "Activate to place a fake Egg. If the fake Egg dies, it casts an untalented Slime. Maximum 3 fake Eggs.  Passive: Spawning from his Egg grants Murky Stealth for 5 seconds.",
+    "icon": "storm_ui_icon_murky_egghunt.png",
+    "type": "Active",
+    "sort": 2,
+    "cooldown": 3,
+    "abilityId": "Murky|Active"
+  },
+  {
+    "tooltipId": "MurkyBigTunaKahuna",
+    "talentTreeId": "MurkyBigTunaKahuna",
+    "name": "Big Tuna Kahuna",
+    "description": "Murky's maximum Health and Egg respawn time are doubled.",
+    "icon": "storm_ui_ingame_heroselect_btn_murky.png",
+    "type": "Trait",
+    "sort": 3,
+    "abilityId": "Murky|D1",
+    "abilityLinks": [
+      "Murky|D1"
+    ]
+  },
+  {
+    "tooltipId": "SylvanasShadowDaggerUnfurlingShadows",
+    "talentTreeId": "SylvanasUnfurlingShadowsShadowDagger",
+    "name": "Unfurling Shadows",
+    "description": "Quest: Each time an enemy Hero with 3 stacks of Banshee's Curse is hit by Shadow Dagger, its damage is permanently increased by 0.5%.",
+    "icon": "storm_ui_icon_sylvanas_shadowdagger.png",
+    "type": "W",
+    "sort": 2,
+    "isQuest": true,
+    "abilityId": "Sylvanas|W1",
+    "abilityLinks": [
+      "Sylvanas|W1"
+    ]
+  },
+  {
+    "tooltipId": "SylvanasPossession",
+    "talentTreeId": "SylvanasHeroicAbilityPossession",
+    "name": "Possession",
+    "description": "Activate to force an enemy Minion to fight for Sylvanas's team. Catapults require 3 charges. Stores up to 3 charges.",
+    "icon": "storm_ui_icon_sylvanas_possession.png",
+    "type": "Active",
+    "sort": 3,
+    "cooldown": 12,
+    "abilityId": "Sylvanas|Active"
+  },
+  {
+    "tooltipId": "GenericFollowThroughTalent",
+    "talentTreeId": "GenericTalentFollowThrough",
+    "name": "Follow Through",
+    "description": "After using an Ability, your next Basic Attack within 6 seconds deals 40% additional damage.",
+    "icon": "storm_ui_icon_talent_autoattack_damage.png",
+    "type": "Passive",
+    "sort": 3,
+    "abilityId": "Thrall|Passive"
+  },
+  {
+    "tooltipId": "TyrandeLunarFlareLunarBlazeTalent",
+    "talentTreeId": "TyrandeMasteryLunarBlaze",
+    "name": "Lunar Blaze",
+    "description": "Increase Lunar Flare's range by 30%.  Quest: Hitting a Hero with Lunar Flare increases its damage by 5%, up to 150%.",
+    "icon": "storm_ui_icon_tyrande_lunarflare.png",
+    "type": "E",
+    "sort": 2,
+    "isQuest": true,
+    "abilityId": "Tyrande|E1",
+    "abilityLinks": [
+      "Tyrande|E1"
+    ]
+  },
+  {
+    "tooltipId": "TyrandeShootingStar",
+    "talentTreeId": "TyrandeShootingStar",
+    "name": "Shooting Star",
+    "description": "Increase Basic Attack range by 1. Every 8th Basic Attack casts a free Lunar Flare at a random enemy near Tyrande's position. This prefers Heroic targets.",
+    "icon": "storm_ui_icon_talent_autoattack_range.png",
+    "type": "Passive",
+    "sort": 3,
+    "abilityId": "Tyrande|Passive",
+    "abilityLinks": [
+      "Tyrande|D1"
+    ]
   }
 ]

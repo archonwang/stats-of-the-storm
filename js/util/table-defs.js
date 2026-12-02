@@ -101,14 +101,19 @@ function heroHeader(heroName, minWidth) {
   `;
 }
 
+// 奖项名优先使用奖项语境词条，避免与同名英雄天赋的译名混淆
+function awardName(name) {
+  return typeof tContext === 'function' ? tContext('award', name) : name;
+}
+
 function awardHeader(awardKey) {
   let awardData = Heroes.awardInfo(awardKey);
   return `
     <h3 class="ui image inverted header">
       <img src="assets/images/${awardData.image}" class="ui rounded small image">
       <div class="content">
-        ${awardData.name}
-        <div class="sub header">${awardData.subtitle}</div>
+        ${awardName(awardData.name)}
+        <div class="sub header">${awardName(awardData.subtitle)}</div>
       </div>
     </h3>
   `;
@@ -1292,7 +1297,7 @@ function awardsTrackerFormat() {
     if (awardKey === 'EndOfMatchAwardMVPBoolean') continue;
 
     columns.push({
-      title: Awards[awardKey].name,
+      title: awardName(Awards[awardKey].name),
       data: (row) => safeAwardAccess(awardKey, row),
       render: (data) => `<span class="award">${data}</span>`,
     });

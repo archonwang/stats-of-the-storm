@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>统计项定义 · Stats of the Storm 文档中心</title>
+<meta name="description" content="每个统计项的含义、计算方式、使用场景与展示位置。">
+<link rel="stylesheet" href="../assets/doc.css">
+<script>(function(){try{var s=localStorage.getItem("sots-docs-theme");var d=s?s==="dark":window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">S</span>
+      <span class="brand-text">
+        <span class="brand-name">Stats of the Storm</span>
+        <span class="brand-sub">文档</span>
+      </span>
+    </a>
+    <div class="side-tools">
+      <button class="side-search-trigger" type="button" data-search-open aria-label="搜索文档"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>搜索文档…</span><kbd>Ctrl K</kbd></button>
+    </div>
+    <nav class="side-nav"><div class="nav-group"><div class="nav-group-title">入门与总览</div><a class="nav-link" href="readme.html">项目总览</a><a class="nav-link" href="requirements.html">业务需求说明</a><a class="nav-link" href="architecture.html">功能架构说明</a><a class="nav-link" href="overview.html">文档索引</a></div><div class="nav-group"><div class="nav-group-title">使用指南</div><a class="nav-link" href="parser.html">解析录像</a><a class="nav-link" href="collections.html">使用集合</a><a class="nav-link" href="teams.html">创建战队</a><a class="nav-link" href="filters.html">使用筛选器</a><a class="nav-link" href="alias.html">使用别名</a><a class="nav-link" href="external-db.html">外部数据库</a><a class="nav-link" href="uninstall.html">彻底卸载</a></div><div class="nav-group"><div class="nav-group-title">参考资料</div><a class="nav-link active" href="stat-defs.html">统计项定义</a><a class="nav-link" href="replay-data.html">录像文件格式参考</a></div></nav>
+    <div class="side-foot">
+      <div>v3.0.0 · Markdown</div>
+      <div><a href="https://github.com/ebshimizu/stats-of-the-storm">GitHub</a></div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="crumbs">
+        <a href="../index.html">文档中心</a><span class="sep">/</span>参考资料<span class="sep">/</span><strong>统计项定义</strong>
+      </div>
+      <button class="icon-button" type="button" data-search-open aria-label="全局搜索" title="全局搜索 (Ctrl+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="theme-toggle" type="button" aria-label="切换暗色模式" title="切换暗色模式"><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></button>
+      <div class="lang-switch"><span class="on">中文</span><a href="../en/stat-defs.html">English</a></div>
+    </header>
+    <div class="content-wrap">
+      <article class="article">
+        <div class="doc-meta">
+          <span class="chip">中文</span>
+          <span class="chip muted">参考资料</span>
+        </div>
+<h1 id="统计项定义">统计项定义</h1><details class="toc-inline"><summary>本页目录</summary><ul class="toc-list"><li><a href="#1-阅读说明">1. 阅读说明</a></li><li><a href="#2-通用派生指标">2. 通用派生指标</a></li><li><a href="#3-击杀与生存">3. 击杀与生存</a></li><li><a href="#4-伤害输出">4. 伤害输出</a></li><li><a href="#5-治疗与保护">5. 治疗与保护</a></li><li><a href="#6-承受伤害">6. 承受伤害</a></li><li><a href="#7-控制效果">7. 控制效果</a></li><li><a href="#8-经验与节奏">8. 经验与节奏</a></li><li><a href="#9-队伍级指标">9. 队伍级指标</a></li><li><a href="#10-对照指标派生对比">10. 对照指标（派生对比）</a></li><li><a href="#11-地图专属统计">11. 地图专属统计</a></li><li><a href="#12-选人与-bp-统计">12. 选人与 BP 统计</a></li><li><a href="#13-关于阈值与解读">13. 关于阈值与解读</a></li></ul></details>
+<p>本文档说明 Stats of the Storm 中各项统计数据的<strong>含义、计算方式与使用场景</strong>。字段名为录像与数据库中的原始标识（可在导出 JSON、详细统计表列名中看到），便于与代码、原始数据对照。</p>
+<h2 id="1-阅读说明">1. 阅读说明</h2>
+<ul><li><strong>展示位置简称</strong>：MD = 对局详情（Match Details）→ Detailed Stats；PD = 选手详情 → 详细英雄统计表；TR = 集合统计 → Players（选手排行）；HC = 集合统计 → Heroes → 英雄详情；TD = 战队详情 / Teams 排行；BG = 地图统计。</li><li><strong>聚合方式</strong>：PD、MD、HC 的详细统计表同时提供<strong>平均、最小、最大、中位数、总计</strong>五种口径；表格默认显示平均值，可切换。TD、TR 以平均值为准。</li><li><strong>队伍级指标</strong>（PPK、雇佣兵在场时间、到 10/20 级时间等）由解析器按队伍计算后下发到该队每名选手的记录中，因此也会出现在选手维度表格里。</li><li><strong>格式化</strong>：百分比字段保留 1 位小数并加 <code>%</code>；KDA 保留 1 位小数；时间类按秒换算为 <code>m:ss</code>；<code>passiveXPDiff</code> 以带符号百分比显示。</li></ul>
+<h2 id="2-通用派生指标">2. 通用派生指标</h2>
+<div class="table-scroll"><table><thead><tr><th>统计项（字段）</th><th>含义</th><th>计算与口径</th><th>使用场景</th></tr></thead><tbody><tr><td>胜率 <code>Win %</code></td><td>该选手/英雄/战队在所选范围内的胜率</td><td>胜场 / 总场次</td><td>一切对比的基准指标；英雄强弱、选手水平、战队成绩的第一判断依据</td></tr><tr><td>场次 <code>Games</code></td><td>参与统计的对局数量</td><td>对局计数</td><td>判断样本量是否可信，小样本胜率需谨慎解读</td></tr><tr><td>KDA</td><td>参与击杀与死亡之比</td><td><code>Takedowns / max(Deaths, 1)</code></td><td>横向比较选手的生存与参战效率；同英雄对比更有意义</td></tr><tr><td>参与击杀率 <code>KillParticipation</code></td><td>个人参与击杀占队伍总参与击杀的比例</td><td><code>Takedowns / 队伍总 Takedowns</code></td><td>衡量参战积极度；带线型英雄天然偏低，需结合英雄定位看</td></tr><tr><td>MVP 率 <code>MVP %</code></td><td>获得 MVP 的场次占比</td><td><code>MVP 票数 / 场次</code></td><td>粗略衡量&quot;高光率&quot;，受队友与位置影响较大</td></tr><tr><td>获奖率 <code>Award %</code></td><td>获得任意结算奖项的场次占比</td><td><code>奖项总数 / 场次</code></td><td>评估综合表现；不同奖项含金量不同，建议结合具体奖项查看</td></tr></tbody></table></div>
+<h2 id="3-击杀与生存">3. 击杀与生存</h2>
+<div class="table-scroll"><table><thead><tr><th>统计项（字段）</th><th>含义</th><th>计算与口径</th><th>使用场景</th></tr></thead><tbody><tr><td>参与击杀 <code>Takedowns</code></td><td>击杀与助攻之和</td><td><code>SoloKill + Assists</code></td><td>团战贡献的基础量；KDA 与参与击杀率的分子</td></tr><tr><td>击杀 <code>SoloKill</code></td><td>完成最后一击的次数（界面显示为 Kills）</td><td>录像统计字段</td><td>判断收割能力；与英雄机制强相关（如刺杀型）</td></tr><tr><td>助攻 <code>Assists</code></td><td>参与但非最后一击</td><td>录像统计字段</td><td>评估辅助与开团型英雄的贡献</td></tr><tr><td>死亡 <code>Deaths</code></td><td>阵亡次数</td><td>录像统计字段</td><td>与伤害/治疗交叉计算&quot;每次死亡产出&quot;；死亡率偏高通常意味着站位问题</td></tr><tr><td>最高连杀 <code>HighestKillStreak</code></td><td>单场最长连续击杀（未死亡）</td><td>录像统计字段</td><td>识别滚雪球能力与稳定性</td></tr><tr><td>复仇 <code>VengeancesPerformed</code></td><td>击杀近期击杀过队友的敌人的次数</td><td>内部统计（用于奖项判定）</td><td>判断&quot;换命/复仇&quot;倾向，辅助解读 Avenger 奖项</td></tr><tr><td>死亡时间 <code>TimeSpentDead</code></td><td>累计阵亡时间（秒）</td><td>录像统计字段</td><td>评估节奏损失；复活时间长的高等级期死亡代价更大</td></tr><tr><td>死亡时间占比 <code>timeDeadPct</code></td><td>阵亡时间占对局时长的比例</td><td><code>TimeSpentDead / 对局时长</code></td><td>跨对局对比生存质量，避免被对局长度干扰</td></tr><tr><td>少打多死亡 <code>OutnumberedDeaths</code></td><td>在人数劣势时阵亡的次数</td><td>录像统计字段</td><td>识别被 gank 或团战收尾阶段掉人的问题</td></tr><tr><td>逃脱 <code>EscapesPerformed</code></td><td>低血量或脱离围杀存活的次数</td><td>内部统计</td><td>衡量生存操作与逃生能力</td></tr><tr><td>团战逃脱 <code>TeamfightEscapesPerformed</code></td><td>团战中成功脱离的次数</td><td>内部统计</td><td>评估团战站位与撤退时机</td></tr></tbody></table></div>
+<p><strong>展示位置</strong>：PD / MD / HC 详细统计表；选手概要表（Takedowns、Kills、Assists、Deaths、KDA）。</p>
+<h2 id="4-伤害输出">4. 伤害输出</h2>
+<div class="table-scroll"><table><thead><tr><th>统计项（字段）</th><th>含义</th><th>计算与口径</th><th>使用场景</th></tr></thead><tbody><tr><td>英雄伤害 <code>HeroDamage</code></td><td>对敌方英雄造成的伤害</td><td>录像统计字段</td><td>输出核心指标；需与对局时长、英雄定位一起看</td></tr><tr><td>每分钟伤害 <code>DPM</code></td><td>单位时间英雄伤害</td><td><code>HeroDamage / (对局时长分钟)</code></td><td>消除对局时长差异后比较输出效率</td></tr><tr><td>物理伤害 <code>PhysicalDamage</code></td><td>对所有单位造成的物理伤害</td><td>录像统计字段</td><td>判断伤害构成，配合敌方护甲/减伤理解输出结构</td></tr><tr><td>技能伤害 <code>SpellDamage</code></td><td>对所有单位造成的技能伤害（界面显示 Ability Damage）</td><td>录像统计字段</td><td>法系英雄的主要输出口径</td></tr><tr><td>每次死亡伤害 <code>damageDonePerDeath</code></td><td>每条命换来的英雄伤害</td><td><code>HeroDamage / max(Deaths, 1)</code></td><td>衡量&quot;交换比&quot;，适合评估是否送得太亏</td></tr><tr><td>团战英雄伤害 <code>TeamfightHeroDamage</code></td><td>团战期间对英雄造成的伤害</td><td>录像统计字段</td><td>区分&quot;刷线伤害&quot;与&quot;有效团战输出&quot;</td></tr><tr><td>攻城伤害 <code>SiegeDamage</code></td><td>对非英雄单位的总伤害</td><td><code>StructureDamage + MinionDamage + SummonDamage</code></td><td>评估推进与清线贡献</td></tr><tr><td>建筑伤害 <code>StructureDamage</code></td><td>对建筑造成的伤害</td><td>录像统计字段</td><td>判断推进效率与目标转化</td></tr><tr><td>小兵伤害 <code>MinionDamage</code></td><td>对线上小兵的伤害</td><td>录像统计字段</td><td>清线能力、防守压力</td></tr><tr><td>召唤物伤害 <code>SummonDamage</code></td><td>对召唤单位造成的伤害</td><td>录像统计字段</td><td>针对召唤流阵容的处理能力</td></tr><tr><td>野怪伤害 <code>CreepDamage</code></td><td>对雇佣兵营地造成的伤害</td><td>录像统计字段</td><td>打野与营地争夺的参与度</td></tr></tbody></table></div>
+<p><strong>展示位置</strong>：PD / MD / HC 详细统计表；TD 的伤害对比列。</p>
+<h2 id="5-治疗与保护">5. 治疗与保护</h2>
+<div class="table-scroll"><table><thead><tr><th>统计项（字段）</th><th>含义</th><th>计算与口径</th><th>使用场景</th></tr></thead><tbody><tr><td>治疗 <code>Healing</code></td><td>对队友提供的治疗量</td><td>录像统计字段</td><td>辅助核心指标；部分英雄（如布雷则）会计入自身治疗类数据</td></tr><tr><td>每分钟治疗 <code>HPM</code></td><td>单位时间治疗量</td><td><code>Healing / (对局时长分钟)</code></td><td>跨时长对比治疗效率</td></tr><tr><td>每次死亡治疗 <code>healingDonePerDeath</code></td><td>每条命提供的治疗</td><td><code>Healing / max(Deaths, 1)</code></td><td>评估辅助的存活价值</td></tr><tr><td>团战治疗 <code>TeamfightHealingDone</code></td><td>团战期间的治疗量</td><td>录像统计字段</td><td>判断关键团战的实际续航贡献</td></tr><tr><td>自我治疗 <code>SelfHealing</code></td><td>对自己造成的治疗</td><td>录像统计字段（指定目标的治疗技能可能不计入）</td><td>分析续航型英雄的生存来源</td></tr><tr><td>护盾 <code>ProtectionGivenToAllies</code></td><td>给队友的护盾量（界面显示 Allied Shields）</td><td>录像统计字段</td><td>评估保护型辅助的减伤贡献</td></tr><tr><td>关键治疗 <code>ClutchHealsPerformed</code></td><td>在濒死边缘救回队友的次数</td><td>录像统计字段</td><td>高价值操作指标，对应 Clutch Healer 奖项</td></tr></tbody></table></div>
+<p><strong>展示位置</strong>：PD / MD / HC 详细统计表；TD 的治疗列。</p>
+<h2 id="6-承受伤害">6. 承受伤害</h2>
+<div class="table-scroll"><table><thead><tr><th>统计项（字段）</th><th>含义</th><th>计算与口径</th><th>使用场景</th></tr></thead><tbody><tr><td>承受伤害 <code>DamageTaken</code></td><td>受到的总伤害</td><td>录像统计字段</td><td>前排承压能力；需结合减伤与治疗看</td></tr><tr><td>承伤折算 <code>DamageSoaked</code></td><td>实际吸收的有效伤害</td><td><code>承受伤害 − 阵亡时剩余血量之和</code></td><td>比原始承伤更能反映&quot;有效肉度&quot;</td></tr><tr><td>每次死亡承伤 <code>damageTakenPerDeath</code></td><td>每条命承受的伤害</td><td><code>DamageTaken / max(Deaths, 1)</code></td><td>判断是否&quot;白给&quot;或被持续消耗</td></tr><tr><td>团战承伤 <code>TeamfightDamageTaken</code></td><td>团战中承受的伤害</td><td>录像统计字段</td><td>评估开团与挡伤价值</td></tr></tbody></table></div>
+<p><strong>展示位置</strong>：PD / MD / HC 详细统计表；TD 的承伤对比。</p>
+<h2 id="7-控制效果">7. 控制效果</h2>
+<div class="table-scroll"><table><thead><tr><th>统计项（字段）</th><th>含义</th><th>计算与口径</th><th>使用场景</th></tr></thead><tbody><tr><td>控制时间 <code>TimeCCdEnemyHeroes</code></td><td>对敌方英雄施加控制的总时长（含减速，不含定身/沉默/眩晕）</td><td>录像统计字段</td><td>衡量控制型英雄的团战价值</td></tr><tr><td>定身时间 <code>TimeRootingEnemyHeroes</code></td><td>定身总时长</td><td>录像统计字段</td><td>硬控构成分析</td></tr><tr><td>沉默时间 <code>TimeSilencingEnemyHeroes</code></td><td>沉默总时长</td><td>录像统计字段</td><td>针对法系/位移英雄的压制能力</td></tr><tr><td>眩晕时间 <code>TimeStunningEnemyHeroes</code></td><td>眩晕总时长（含睡眠）</td><td>录像统计字段</td><td>硬控强度与开团质量</td></tr><tr><td>软控占比 <code>SoftCCPct</code></td><td>减速类控制时间占对局时长</td><td><code>TimeCCdEnemyHeroes / 对局时长</code></td><td>跨对局对比控制密度</td></tr><tr><td>硬控占比 <code>HardCCPct</code></td><td>定身+沉默+眩晕时间占对局时长</td><td><code>(Root + Silence + Stun) / 对局时长</code></td><td>评估关键控制的覆盖率</td></tr></tbody></table></div>
+<p><strong>展示位置</strong>：PD / MD / HC 详细统计表；TD 的 CC Time 列。</p>
+<h2 id="8-经验与节奏">8. 经验与节奏</h2>
+<div class="table-scroll"><table><thead><tr><th>统计项（字段）</th><th>含义</th><th>计算与口径</th><th>使用场景</th></tr></thead><tbody><tr><td>经验贡献 <code>ExperienceContribution</code></td><td>个人为队伍提供的经验</td><td>录像统计字段</td><td>衡量带线与吃线效率</td></tr><tr><td>每分钟经验 <code>XPM</code></td><td>单位时间经验贡献</td><td><code>ExperienceContribution / (对局时长分钟)</code></td><td>跨时长对比发育效率</td></tr><tr><td>被动经验速率 <code>passiveXPRate</code></td><td>队伍被动（Trickle）经验速率</td><td><code>TrickleXP / 对局时长（秒）</code></td><td>判断是否长期处于被压制状态</td></tr><tr><td>被动经验偏差 <code>passiveXPDiff</code></td><td>相对 20 XP/秒基准的偏离</td><td><code>TrickleXP / (20 × 对局时长)</code>，界面以带符号百分比显示</td><td>直观看出&quot;被压着打&quot;或&quot;压制对手&quot;的程度</td></tr><tr><td>被动经验增量 <code>passiveXPGain</code></td><td>相对基准多拿/少拿的经验</td><td><code>TrickleXP − 20 × 对局时长</code></td><td>量化节奏优势</td></tr><tr><td>燃烧时间 <code>OnFireTimeOnFire</code></td><td>处于&quot;燃烧&quot;状态（头像火焰）的时长</td><td>仅匹配模式有效</td><td>判断连续击杀后的压制期</td></tr><tr><td>等级领先时间占比 <code>levelAdvPct</code></td><td>队伍等级领先的时间占比</td><td><code>等级领先时长 / 对局时长</code></td><td>评估全局节奏掌控</td></tr><tr><td>人数领先时间占比 <code>pctWithHeroAdv</code></td><td>队伍人数领先的时间占比</td><td><code>人数领先时长 / 对局时长</code></td><td>评估团战与抓人优势的持续性</td></tr><tr><td>团灭对手 <code>aces</code></td><td>单场把对手全部击杀的次数</td><td>队伍统计</td><td>判断团战碾压程度</td></tr><tr><td>被团灭 <code>wipes</code></td><td>单场被对手全员击杀的次数</td><td>队伍统计</td><td>识别团战崩盘点</td></tr></tbody></table></div>
+<p><strong>展示位置</strong>：PD / MD 详细统计表；MD 的 XP 图表与时间线。</p>
+<h2 id="9-队伍级指标">9. 队伍级指标</h2>
+<div class="table-scroll"><table><thead><tr><th>统计项（字段）</th><th>含义</th><th>计算与口径</th><th>使用场景</th></tr></thead><tbody><tr><td>每次击杀参与人数 <code>PPK</code></td><td>平均每次参与击杀涉及的英雄数</td><td>队伍统计</td><td>衡量团队协同与集火程度</td></tr><tr><td>雇佣兵占领 <code>MercCampCaptures</code></td><td>占领雇佣兵营地的次数</td><td>录像统计字段</td><td>判断地图资源控制</td></tr><tr><td>雇佣兵在场时间 <code>mercUptime</code></td><td>被占领雇佣兵处于活动状态的累计时长</td><td>合并各单位存活区间后求和</td><td>评估雇佣兵的实际收益（爆破兵会自爆，数值天然偏低）</td></tr><tr><td>雇佣兵在场占比 <code>mercUptimePercent</code></td><td>雇佣兵在场时间占对局时长</td><td><code>mercUptime / 对局时长</code></td><td>跨对局比较营地利用率</td></tr><tr><td>到 10 级时间 <code>timeTo10</code></td><td>队伍达到 10 级的用时</td><td>按达到 10 级的对局数取平均</td><td>判断前期发育与经验控制</td></tr><tr><td>到 20 级时间 <code>timeTo20</code></td><td>队伍达到 20 级的用时</td><td>按达到 20 级的对局数取平均</td><td>判断中后期节奏</td></tr><tr><td>平均死亡时间 <code>avgTimeSpentDead</code></td><td>队伍成员平均阵亡时长</td><td>队伍统计</td><td>评估团战容错与复活期损失</td></tr><tr><td>天赋层级停留时间 <code>T1</code>–<code>T6</code></td><td>停留在 1/4/7/10/13/16 级的时间</td><td>队伍统计</td><td>分析等级节奏与关键天赋成型时间</td></tr><tr><td>平均存活人数 <code>avgHeroesAlive</code></td><td>全队平均存活英雄数</td><td>队伍统计</td><td>衡量团队整体生存</td></tr><tr><td>存活人数占比 <code>pctWithNHeroesAlive</code></td><td>场上存活 N 人（0–5）的时间占比</td><td>队伍统计</td><td>判断优势期/劣势期的分布</td></tr></tbody></table></div>
+<p><strong>展示位置</strong>：TD 总览与阵容页；战队列中的 PPK、% Time Dead、Time w/ Level Adv.。</p>
+<h2 id="10-对照指标派生对比">10. 对照指标（派生对比）</h2>
+<p>这类指标以&quot;本队&quot;为分母，用于回答&quot;我在队伍里承担了多少&quot;。</p>
+<div class="table-scroll"><table><thead><tr><th>统计项（字段）</th><th>含义</th><th>计算与口径</th><th>使用场景</th></tr></thead><tbody><tr><td>伤害承伤比 <code>DDRatio</code></td><td>输出与承伤的比值</td><td><code>HeroDamage / max(DamageTaken, 1)</code></td><td>判断&quot;高效输出&quot;还是&quot;换血亏本&quot;</td></tr><tr><td>团队伤害占比 <code>DPct</code></td><td>个人英雄伤害占全队英雄伤害</td><td><code>HeroDamage / 队伍 HeroDamage 总和</code></td><td>识别队内输出核心</td></tr><tr><td>团队承伤占比 <code>DTPct</code></td><td>个人承伤占全队承伤</td><td><code>DamageTaken / 队伍 DamageTaken 总和</code></td><td>识别前排与集火目标</td></tr><tr><td>团队治疗占比 <code>HPct</code></td><td>治疗+护盾占全队承伤</td><td><code>(Healing + ProtectionGivenToAllies) / 队伍 DamageTaken 总和</code></td><td>评估辅助对团队伤害的吸收能力</td></tr></tbody></table></div>
+<p><strong>展示位置</strong>：PD / MD / HC 详细统计表（排在常规统计之后）。</p>
+<h2 id="11-地图专属统计">11. 地图专属统计</h2>
+<p>仅当对局发生在对应地图时才会出现，列位置与常规详细统计一致。</p>
+<div class="table-scroll"><table><thead><tr><th>地图</th><th>统计项（字段）</th><th>含义与使用场景</th></tr></thead><tbody><tr><td>末日塔</td><td><code>AltarDamageDone</code></td><td>对祭坛造成的伤害，评估核心输出效率</td></tr><tr><td>永恒战场</td><td><code>DamageDoneToImmortal</code></td><td>对不朽者造成的伤害，判断机制争夺贡献</td></tr><tr><td>巨龙镇</td><td><code>DragonNumberOfDragonCaptures</code> / <code>DragonShrinesCaptured</code></td><td>变龙次数 / 控制圣坛数，衡量机制掌控</td></tr><tr><td>黑心湾</td><td><code>BlackheartDoubloonsCollected</code> / <code>BlackheartDoubloonsTurnedIn</code></td><td>持有金币数（结束时）/ 上交金币数，评估交币与节奏</td></tr><tr><td>鬼灵矿</td><td><code>MinesSkullsCollected</code></td><td>收集骷髅数，判断地下阶段参与度</td></tr><tr><td>炼狱圣坛</td><td><code>DamageDoneToShrineMinions</code></td><td>对圣坛小兵伤害，衡量机制推进</td></tr><tr><td>恐魔园</td><td><code>GardensPlantDamage</code> / <code>GardensSeedsCollected</code> / <code>GardenSeedsCollectedByPlayer</code></td><td>对植物的伤害 / 收集的种子数 / 个人相关种子，判断夜晚阶段贡献</td></tr><tr><td>蜘蛛墓</td><td><code>GemsTurnedIn</code></td><td>上交宝石数，评估机制参与</td></tr><tr><td>弹头枢纽站</td><td><code>NukeDamageDone</code></td><td>核弹造成的伤害，判断核弹使用质量</td></tr><tr><td>诅咒谷</td><td><code>CurseDamageDone</code></td><td>诅咒期间造成的伤害，评估机制转化</td></tr><tr><td>天空殿</td><td><code>TimeInTemple</code></td><td>在神殿内的时长，判断占点贡献</td></tr><tr><td>布莱克西斯禁区</td><td><code>DamageDoneToZerg</code></td><td>对虫群造成的伤害，衡量防守效率</td></tr><tr><td>奥特兰克隘口</td><td><code>CageUnlocksInterrupted</code></td><td>打断开笼次数，评估机制干扰</td></tr></tbody></table></div>
+<h2 id="12-选人与-bp-统计">12. 选人与 BP 统计</h2>
+<div class="table-scroll"><table><thead><tr><th>统计项</th><th>含义</th><th>计算与口径</th><th>使用场景</th></tr></thead><tbody><tr><td>选择率 / 禁用率 / 热度</td><td>英雄在集合中的出场与被禁频率</td><td>选择场次 / 禁用场次 / 涉及场次 ÷ 总场次</td><td>版本强势与战术倾向</td></tr><tr><td>第 x 轮占比 <code>Round [x] %</code></td><td>英雄在各轮次被选中的比例</td><td>轮次选出场次 / 总选择场次</td><td>判断英雄是&quot;首抢&quot;还是&quot;后手答案&quot;</td></tr><tr><td>首 pick 胜率</td><td>先选方赢下的对局比例</td><td>地图/集合维度统计</td><td>判断某地图先手是否占优</td></tr><tr><td>首目标胜率 <code>First Objective Win</code></td><td>拿到首个机制目标的队伍获胜比例</td><td>按地图专属判定（见下）</td><td>判断机制与胜负的相关性</td></tr><tr><td>争夺英雄 <code>Contested Hero</code></td><td>双方都高度重视的英雄</td><td>双方选择率差 ≤10% 且均 ≥25%，或一方禁用率与另一方选择率均 ≥30%</td><td>赛前准备中的重点英雄识别</td></tr><tr><td>阵容组合胜率</td><td>特定英雄定位组合的胜率</td><td>按角色集合归并后统计</td><td>判断版本强势体系</td></tr></tbody></table></div>
+<p><strong>地图书写差异</strong>：天空殿按双方射击次数判定首目标；弹头枢纽站按前 4 枚核弹的成功发射数判定；末日塔按率先拿到 2/3 座塔判定。</p>
+<h2 id="13-关于阈值与解读">13. 关于阈值与解读</h2>
+<ul><li>低于 5 场的数据波动极大，建议使用筛选器扩大样本或直接忽略。</li><li>参与击杀率、团队伤害占比等&quot;占比类&quot;指标与队友表现强相关，跨队伍比较时需谨慎。</li><li>承伤、治疗、控制等指标受英雄定位影响显著，优先在<strong>同英雄、同定位</strong>之间比较。</li><li>所有指标都基于录像可得的确定性数据；逃脱、复仇、团队定义等由游戏内部判定，口径可能存在版本差异。</li></ul>
+<p><a href="https://ebshimizu.github.io/stats-of-the-storm/">返回项目主页</a></p>
+        <nav class="pager" aria-label="文档翻页"><a class="pager-link prev" href="uninstall.html"><span class="pager-label">← 上一篇</span><span class="pager-title">彻底卸载</span></a><a class="pager-link next" href="replay-data.html"><span class="pager-label">下一篇 →</span><span class="pager-title">录像文件格式参考</span></a></nav>
+        <footer class="doc-foot">
+          <span>源文件 <code>docs/zh-CN/stat-defs.md</code></span>
+          <span>运行 <code>node scripts/build-docs.js</code></span>
+        </footer>
+      </article>
+      <nav class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#1-阅读说明">1. 阅读说明</a></li><li><a href="#2-通用派生指标">2. 通用派生指标</a></li><li><a href="#3-击杀与生存">3. 击杀与生存</a></li><li><a href="#4-伤害输出">4. 伤害输出</a></li><li><a href="#5-治疗与保护">5. 治疗与保护</a></li><li><a href="#6-承受伤害">6. 承受伤害</a></li><li><a href="#7-控制效果">7. 控制效果</a></li><li><a href="#8-经验与节奏">8. 经验与节奏</a></li><li><a href="#9-队伍级指标">9. 队伍级指标</a></li><li><a href="#10-对照指标派生对比">10. 对照指标（派生对比）</a></li><li><a href="#11-地图专属统计">11. 地图专属统计</a></li><li><a href="#12-选人与-bp-统计">12. 选人与 BP 统计</a></li><li><a href="#13-关于阈值与解读">13. 关于阈值与解读</a></li></ul></nav>
+    </div>
+  </div>
+</div>
+<div class="gs" id="global-search" hidden>
+  <div class="gs-backdrop" data-search-close></div>
+  <div class="gs-dialog" role="dialog" aria-modal="true" aria-label="全局搜索">
+    <div class="gs-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input class="gs-input" type="search" autocomplete="off" spellcheck="false" placeholder="搜索标题、章节与正文…" aria-label="搜索标题、章节与正文…">
+      <button class="gs-close" type="button" data-search-close aria-label="关闭">Esc</button>
+    </div>
+    <div class="gs-filters">
+      <button class="gs-chip is-on" type="button" data-scope="current">中文文档</button>
+      <button class="gs-chip" type="button" data-scope="all">中英双语</button>
+      <span class="gs-count"></span>
+    </div>
+    <div class="gs-results" role="listbox"></div>
+    <div class="gs-foot"><span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span></div>
+  </div>
+</div>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/doc.js"></script>
+</body>
+</html>

@@ -5,6 +5,7 @@
 // libraries
 const Parser = require('../hots-parser/parser.js');
 const fs = require('fs-extra');
+const path = require('path');
 
 const summarizeHeroData = require('./database/summarize-hero-data');
 
@@ -20,6 +21,49 @@ const ImportType = {
   Teams: 3,
 };
 
+const LockedStores = ['matches', 'hero', 'players', 'settings'];
+
+// medea 会在每个 *.ldb 目录下写入 medea.lock（内容为进程号）。
+// 应用被强制结束（任务管理器 / 崩溃）后锁文件会残留，重启时 pidlockfile 会先删除再重建；
+// 如果进程号被系统复用，或锁文件因权限问题无法删除，数据库将一直打不开，界面停在 Opening Database。
+// 因此打开数据库前，主动清理指向已退出进程的锁文件。
+function clearStaleMedeaLocks(databasePath) {
+  let removed = 0;
+
+  for (const store of LockedStores) {
+    const lockPath = path.join(databasePath, store + '.ldb', 'medea.lock');
+
+    let lockPid;
+    try {
+      lockPid = parseInt(fs.readFileSync(lockPath, 'utf8'));
+    } catch (err) {
+      // 没有锁文件（首次运行）或不可读，交给 medea 自己处理
+      continue;
+    }
+
+    if (!Number.isInteger(lockPid) || lockPid === process.pid) continue;
+
+    let alive = true;
+    try {
+      process.kill(lockPid, 0);
+    } catch (err) {
+      // EPERM 说明进程存在但当前无权探测，其它错误视为进程已退出
+      alive = err.code === 'EPERM';
+    }
+    if (alive) continue;
+
+    try {
+      fs.unlinkSync(lockPath);
+      removed++;
+      console.log('Removed stale medea lock ' + lockPath + ' (pid ' + lockPid + ')');
+    } catch (err) {
+      console.log('Failed to remove stale medea lock ' + lockPath + ': ' + err.message);
+    }
+  }
+
+  return removed;
+}
+
 // ok so you should never call raw db ops on the _db object unless you are debugging.
 // the Database is able to restrict results to a specified collection, allowing multiple views
 // of the same data. This is automatically handled by the database if you use the DB.query ops
@@ -28,6 +72,100 @@ class Database {
   constructor(databasePath) {
     this._path = databasePath;
     LinvoDB.dbPath = this._path;
+  }
+
+  // 清理上次被强制结束时残留的 medea 锁文件
+  static clearStaleLocks(databasePath) {
+    return clearStaleMedeaLocks(databasePath);
+  }
+
+  // 预声明常用查询字段的索引。
+  // LinvoDB 的索引是懒构建的：首次查询某个未索引字段时会对整个 store 做一次全量扫描，
+  // 之后再查询其它未索引字段又会重新扫描一次。提前声明这些字段，可以把多次全量扫描
+  // 合并到首次构建中完成，避免收藏统计等页面在第一次查询时重复扫描大库。
+  ensureQueryIndexes() {
+    if (this._db.matches) {
+      for (const field of ['map', 'mode', 'date', 'rawDate', 'collection', 'tags', 'version.m_build']) {
+        this._db.matches.ensureIndex({ fieldName: field });
+      }
+    }
+
+    if (this._db.heroData) {
+      for (const field of ['hero', 'mode', 'rawDate', 'ToonHandle', 'collection', 'matchID']) {
+        this._db.heroData.ensureIndex({ fieldName: field });
+      }
+    }
+
+    if (this._db.players) {
+      this._db.players.ensureIndex({ fieldName: 'hero' });
+    }
+  }
+
+  // 后台预热索引：触发一次索引构建，把首次查询时的全库扫描提前到空闲时执行。
+  // 供页面在渲染完成后调用，避免用户真正操作时被数秒的扫描阻塞。
+  //
+  // LinvoDB 自带的 buildIndexes 会调用 document.deserialize（JSON.parse + 逐字段
+  // reviver）再走 schema construct，190MB 的 hero.ldb 需要约 7 秒；索引字段本身都是
+  // 字符串/数字/数组，直接 JSON.parse 即可，实测同样的库约 1.6 秒。
+  warmIndexes(storeName, callback) {
+    const store = this._db && this._db[storeName];
+    if (!store) {
+      if (callback) callback();
+      return;
+    }
+
+    // 复用 LinvoDB 内部的串行队列，避免与其它查询触发的索引构建并发执行
+    store._pipe.push(
+      function (done) {
+        const toBuild = Object.keys(store.indexes)
+          .map((k) => store.indexes[k])
+          .filter((idx) => idx && !idx.ready);
+
+        if (!toBuild.length) {
+          setTimeout(done, 0);
+          return;
+        }
+
+        toBuild.forEach((idx) => idx.reset());
+
+        let finished = false;
+        const finish = function () {
+          if (finished) return;
+          finished = true;
+          toBuild.forEach((idx) => {
+            idx.ready = true;
+          });
+          done();
+        };
+
+        const stream = store.store.createReadStream();
+        stream.on('data', function (data) {
+          let doc;
+          try {
+            doc = JSON.parse(data.value.toString());
+          } catch (err) {
+            return;
+          }
+          toBuild.forEach((idx) => {
+            try {
+              idx.insert(doc);
+            } catch (err) {
+              // 单条索引失败不应影响整库索引构建
+            }
+          });
+        });
+        stream.on('end', finish);
+        stream.on('error', function (err) {
+          console.log('index build failed for ' + storeName + ': ' + (err && err.message));
+          // 未能完整构建时保持 ready=false，交给 LinvoDB 之后自行重建
+          finished = true;
+          done();
+        });
+      },
+      function () {
+        if (callback) callback();
+      },
+    );
   }
 
   compactDB(store, callback) {
@@ -92,9 +230,7 @@ class Database {
                     self._db.players = new LinvoDB('players', {}, { filename: self._path + '/players.ldb' });
                     self._db.settings = new LinvoDB('settings', {}, { filename: self._path + '/settings.ldb' });
 
-                    self._db.matches.ensureIndex({ fieldName: 'map' });
-                    self._db.heroData.ensureIndex({ fieldName: 'hero' });
-                    self._db.players.ensureIndex({ fieldName: 'hero' });
+                    self.ensureQueryIndexes();
 
                     self._collection = null;
                     callback();
@@ -108,19 +244,22 @@ class Database {
     });
   }
 
-  load(onComplete, progress) {
+  load(onComplete, progress, opts = {}) {
     // open the databases
     this._db = {};
     var self = this;
     progress('Opening Database');
+
+    Database.clearStaleLocks(self._path);
 
     self._db.matches = new LinvoDB('matches', {}, { filename: self._path + '/matches.ldb' });
     self._db.heroData = new LinvoDB('heroData', {}, { filename: self._path + '/hero.ldb' });
     self._db.players = new LinvoDB('players', {}, { filename: self._path + '/players.ldb' });
     self._db.settings = new LinvoDB('settings', {}, { filename: self._path + '/settings.ldb' });
 
-    self._db.matches.ensureIndex({ fieldName: 'map' });
-    self._db.players.ensureIndex({ fieldName: 'hero' });
+    // 导入/外部缓存等只做全量遍历的临时数据库不需要建立查询索引，
+    // 否则首次查询会为了建索引把整个库多扫描一遍，反而明显变慢。
+    if (opts.indexes !== false) self.ensureQueryIndexes();
 
     self._collection = null;
     onComplete(null);
@@ -280,7 +419,10 @@ class Database {
               playerDbEntry.realm = players[i].realm;
 
               // in general this will ensure the most recent tag gets associated with each player
-              playerDbEntry.tag = players[i].tag;
+              // but a match without a resolved battletag must not erase an existing tag
+              if (players[i].tag !== undefined) {
+                playerDbEntry.tag = players[i].tag;
+              }
 
               var updateEntry = { $set: playerDbEntry, $inc: { matches: 1 } };
 
@@ -1043,6 +1185,41 @@ class Database {
     });
   }
 
+  // 启动优化：单次扫描同时提取版本号与 tags。
+  // 原 resumeInitApp 串行调用 getVersions + getTags，各做一次全量扫描；
+  // 合并后只扫描一次。注意：linvodb3 的 find 不支持投影参数（第二参数即 callback），
+  // 因此这里不做字段投影，仅在遍历时提取所需字段。
+  getVersionsAndTags(callback) {
+    let query = {};
+    this.preprocessQuery(query);
+    this._db.matches.find(query, function (err, docs) {
+      const versions = {};
+      const tags = [];
+
+      for (let doc of docs) {
+        if (doc.version) {
+          versions[doc.version.m_build] =
+            doc.version.m_major +
+            '.' +
+            doc.version.m_minor +
+            '.' +
+            doc.version.m_revision +
+            ' (build ' +
+            doc.version.m_build +
+            ')';
+        }
+
+        if ('tags' in doc) {
+          for (let tag of doc.tags) {
+            if (tags.indexOf(tag) === -1) tags.push(tag);
+          }
+        }
+      }
+
+      callback(versions, tags);
+    });
+  }
+
   // the DB is versioned based on the parser's current version number.
   getDBVersion(callback) {
     var self = this;
@@ -1067,58 +1244,121 @@ class Database {
     });
   }
 
+  // 顺序扫描 heroData（可按 collection 过滤），用原生 JSON.parse 解析。
+  // linvodb 的 find({}) 需要逐条 get 并走 document.deserialize，11510 条约 13 秒；
+  // 这里只用于整库汇总，实测约 1.5 秒。
+  streamHeroData(collectionID, callback) {
+    const docs = [];
+    let finished = false;
+    const finish = function (err) {
+      if (finished) return;
+      finished = true;
+      callback(err || null, err ? null : docs);
+    };
+
+    const stream = this._db.heroData.store.createReadStream();
+    stream.on('data', function (data) {
+      let doc;
+      try {
+        doc = JSON.parse(data.value.toString());
+      } catch (err) {
+        return;
+      }
+
+      if (collectionID) {
+        const inCollection =
+          doc.collection === collectionID ||
+          (Array.isArray(doc.collection) && doc.collection.indexOf(collectionID) !== -1);
+        if (!inCollection) return;
+      }
+
+      docs.push(doc);
+    });
+    stream.on('end', function () {
+      finish(null);
+    });
+    stream.on('error', finish);
+  }
+
   // given a collection ID, returnes the cached heroData summary for the collection.
   // If the cached item does not exist or is out of date, this function will create it,
   // cache it, then execute the specified callback
   // Cached data is over the entire database, and is not modifiable for now
   getCachedCollectionHeroStats(collectionID, callback) {
+    const cid = collectionID ? collectionID : 'all';
+
+    // 英雄详情页会同时请求 with / against 两个对比表，若不合并会并发触发两次全库汇总
+    if (!this._collectionHeroStatsCallbacks) this._collectionHeroStatsCallbacks = {};
+    if (this._collectionHeroStatsCallbacks[cid]) {
+      this._collectionHeroStatsCallbacks[cid].push(callback);
+      return;
+    }
+    this._collectionHeroStatsCallbacks[cid] = [callback];
+
+    const done = (cache) => {
+      const callbacks = this._collectionHeroStatsCallbacks[cid] || [];
+      delete this._collectionHeroStatsCallbacks[cid];
+      for (const cb of callbacks) cb(cache);
+    };
+
     // check for existence and consistency
     let query = {};
     if (collectionID) {
       query.collection = collectionID;
     }
 
-    // get the data
-    var self = this;
-    this._db.heroData.count(query, function (err, heroDataCount) {
-      let cid = collectionID ? collectionID : 'all';
+    const self = this;
 
-      self._db.settings.find({ type: 'cache', collectionID: cid }, function (err, docs) {
-        if (docs.length === 0 || docs[0].docLength !== heroDataCount) {
-          // no docs exist or data is out of date, recompute
-          self._db.heroData.find(query, function (err, heroData) {
-            console.log('recaching for collection ' + cid);
+    const checkCache = function () {
+      // get the data
+      self._db.heroData.count(query, function (err, heroDataCount) {
+        self._db.settings.find({ type: 'cache', collectionID: cid }, function (err, docs) {
+          if (docs.length === 0 || docs[0].docLength !== heroDataCount) {
+            // no docs exist or data is out of date, recompute
+            self.streamHeroData(collectionID, function (err, heroData) {
+              if (err) {
+                done(null);
+                return;
+              }
+              console.log('recaching for collection ' + cid);
 
-            let hdata = summarizeHeroData(heroData);
+              let hdata = summarizeHeroData(heroData);
 
-            // don't save these
-            let cache = {};
+              // don't save these
+              let cache = {};
 
-            // NeDB doesn't allow fields with '.' in it which is a problem for E.T.C. and others, so i will
-            // just live with the knowledge that I wrote this line and will have to live with my sins
-            cache.heroData = JSON.stringify(hdata);
-            cache.docLength = heroDataCount;
-            cache.type = 'cache';
-            cache.collectionID = cid;
+              // NeDB doesn't allow fields with '.' in it which is a problem for E.T.C. and others, so i will
+              // just live with the knowledge that I wrote this line and will have to live with my sins
+              cache.heroData = JSON.stringify(hdata);
+              cache.docLength = heroDataCount;
+              cache.type = 'cache';
+              cache.collectionID = cid;
 
-            self._db.settings.update(
-              { type: 'cache', collectionID: cid },
-              cache,
-              { upsert: true },
-              function (err, num, up) {
-                cache.heroData = JSON.parse(cache.heroData);
-                callback(cache);
-              },
-            );
-          });
-        } else {
-          let cache = docs[0];
-          cache.heroData = JSON.parse(cache.heroData);
+              self._db.settings.update(
+                { type: 'cache', collectionID: cid },
+                cache,
+                { upsert: true },
+                function (err, num, up) {
+                  cache.heroData = JSON.parse(cache.heroData);
+                  done(cache);
+                },
+              );
+            });
+          } else {
+            let cache = docs[0];
+            cache.heroData = JSON.parse(cache.heroData);
 
-          callback(cache);
-        }
+            done(cache);
+          }
+        });
       });
-    });
+    };
+
+    // count() 依赖索引，冷启动时会让 LinvoDB 先做一次全库扫描（约 7 秒），
+    // 这里用更快的索引预热代替，避免玩家/英雄对比表在首次打开时卡住
+    const indexesReady = Object.keys(this._db.heroData.indexes).every((k) => this._db.heroData.indexes[k].ready);
+    if (indexesReady) checkCache();
+    else this.warmIndexes('heroData', checkCache);
   }
 
   getExternalCacheCollections(callback) {
@@ -1175,6 +1415,7 @@ class Database {
       function (log) {
         console.log(log);
       },
+      { indexes: false },
     );
   }
 
@@ -1310,6 +1551,7 @@ class Database {
         });
       },
       () => {},
+      { indexes: false },
     );
   }
 

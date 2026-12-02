@@ -17,13 +17,30 @@
             errors displayed there when reporting bugs.</p>
           <p>If you want to suggest features, or just chat, contact @falindrith on Twitter/Telegram, or Falindrith#0623 on Discord.</p>
           <p>Like the app? Feeling generous? Tip jar over at Ko-Fi:</p>
-          <p><a href='https://ko-fi.com/E1E2KHZ3' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://az743702.vo.msecnd.net/cdn/kofi2.png?v=0' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a></p>
+          <p><a href='https://ko-fi.com/E1E2KHZ3' target='_blank'><img height='36' style='border:0px;height:36px;' src='assets/images/kofi-button.svg' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a></p>
           <p>
             Stats of the Storm uses Blizzard's <a href="https://github.com/Blizzard/heroprotocol">heroprotocol</a> via
             <a href="https://github.com/nydus/heroprotocol">heroprotocol.js</a> as its parser, and
             gets talent info, hero info, and images from <a href="https://github.com/heroespatchnotes/heroes-talents">heroes-talents</a>.
           </p>
           <div class="ui inverted horizontal divider">Change Log</div>
+          <div class="ui inverted dividing header">Version 3.0.1</div>
+          <p>App: Fixed a startup issue where the app could remain on the loading screen when the interface language was set to Chinese.</p>
+          <p>App: Removed the remote Google Fonts import from the Semantic UI stylesheets, so the interface no longer waits on network access. The app now starts fully offline.</p>
+          <p>App: The Ko-fi button on the About page is now a bundled local image instead of a remote CDN asset.</p>
+          <p>App: Added a language selector to the main menu, placed below Settings and above About, showing the current language.</p>
+          <p>App: Stale database lock files left behind by a forced quit are now cleaned up on startup, so the app no longer hangs on the loading screen in that case.</p>
+          <p>App: Faster collection and hero pages: hero indexes are warmed from a direct data stream (about 7 seconds down to 1.6 on a 190MB database), and full hero data scans use the same stream instead of per-document deserialization (about 13 seconds down to 1.5).</p>
+          <p>App: Collection hero stats now merge concurrent requests, and hero details render first while the with / against comparison tables are computed afterwards.</p>
+          <p>App: Fixed a crash on the hero collection page when the player or match detail pages had not been opened yet, because the talent templates were not initialized.</p>
+          <p>App: Hero data load and render errors now hide the loading overlay and show an error message instead of leaving the page stuck.</p>
+          <div class="ui inverted dividing header">Version 3.0.0</div>
+          <p>App: Added a Simplified Chinese interface, covering menus, matches, filters, match details, players, teams, collections, trends, settings, and the About page.</p>
+          <p>App: Added a language selector to the Settings page.</p>
+          <p>App: Database upgrade to version 8 repairs hero names for matches imported before the hero existed in the parser's attribute table.</p>
+          <p>App: Faster startup: the version and tag lookups now share a single database scan.</p>
+          <p>App: Faster page switching: match, hero, player, and team ranking summaries are cached until the filter or collection changes.</p>
+          <p>App: Collection, trends, and team ranking tables now build their rows in a single pass instead of appending row by row.</p>
           <div class="ui inverted dividing header">Version 2.6.53</div>
           <p>Parser: Provisional support for 2.55.2. As of 2.6.53, the parser will not check against the verified build number.</p>
           <div class="ui inverted dividing header">Version 2.6.52</div>

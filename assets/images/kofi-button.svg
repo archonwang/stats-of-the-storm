@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="36" viewBox="0 0 180 36" role="img" aria-label="Buy Me a Coffee at ko-fi.com">
+  <rect x="0.5" y="0.5" width="179" height="35" rx="5" fill="#FF5E5B" stroke="#E04B48"/>
+  <path d="M15 10h13v7a7 7 0 0 1-7 7h-1a5 5 0 0 1-5-5z" fill="#FFFFFF" opacity="0.95"/>
+  <path d="M28 12h2.5a3.5 3.5 0 0 1 0 7H28z" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.95"/>
+  <path d="M13 26h17" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.95"/>
+  <text x="40" y="23" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">Buy Me a Coffee</text>
+</svg>

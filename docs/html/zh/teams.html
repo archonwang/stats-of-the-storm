@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>创建战队 · Stats of the Storm 文档中心</title>
+<meta name="description" content="战队的统计口径与两种建队方式。">
+<link rel="stylesheet" href="../assets/doc.css">
+<script>(function(){try{var s=localStorage.getItem("sots-docs-theme");var d=s?s==="dark":window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">S</span>
+      <span class="brand-text">
+        <span class="brand-name">Stats of the Storm</span>
+        <span class="brand-sub">文档</span>
+      </span>
+    </a>
+    <div class="side-tools">
+      <button class="side-search-trigger" type="button" data-search-open aria-label="搜索文档"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>搜索文档…</span><kbd>Ctrl K</kbd></button>
+    </div>
+    <nav class="side-nav"><div class="nav-group"><div class="nav-group-title">入门与总览</div><a class="nav-link" href="readme.html">项目总览</a><a class="nav-link" href="requirements.html">业务需求说明</a><a class="nav-link" href="architecture.html">功能架构说明</a><a class="nav-link" href="overview.html">文档索引</a></div><div class="nav-group"><div class="nav-group-title">使用指南</div><a class="nav-link" href="parser.html">解析录像</a><a class="nav-link" href="collections.html">使用集合</a><a class="nav-link active" href="teams.html">创建战队</a><a class="nav-link" href="filters.html">使用筛选器</a><a class="nav-link" href="alias.html">使用别名</a><a class="nav-link" href="external-db.html">外部数据库</a><a class="nav-link" href="uninstall.html">彻底卸载</a></div><div class="nav-group"><div class="nav-group-title">参考资料</div><a class="nav-link" href="stat-defs.html">统计项定义</a><a class="nav-link" href="replay-data.html">录像文件格式参考</a></div></nav>
+    <div class="side-foot">
+      <div>v3.0.0 · Markdown</div>
+      <div><a href="https://github.com/ebshimizu/stats-of-the-storm">GitHub</a></div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="crumbs">
+        <a href="../index.html">文档中心</a><span class="sep">/</span>使用指南<span class="sep">/</span><strong>创建战队</strong>
+      </div>
+      <button class="icon-button" type="button" data-search-open aria-label="全局搜索" title="全局搜索 (Ctrl+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="theme-toggle" type="button" aria-label="切换暗色模式" title="切换暗色模式"><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></button>
+      <div class="lang-switch"><span class="on">中文</span><a href="../en/teams.html">English</a></div>
+    </header>
+    <div class="content-wrap">
+      <article class="article">
+        <div class="doc-meta">
+          <span class="chip">中文</span>
+          <span class="chip muted">使用指南</span>
+        </div>
+<h1 id="战队">战队</h1><details class="toc-inline"><summary>本页目录</summary><ul class="toc-list"><li><a href="#从对局详情创建战队">从对局详情创建战队</a></li><li><a href="#从零创建战队">从零创建战队</a></li></ul></details>
+<p>战队用于跟踪多名选手在同一阵营时的统计数据。战队可以包含任意数量的选手。战队统计会汇总满足以下条件的对局：</p>
+<ul><li>如果战队由五名或更少的选手组成：对局中必须有一支队伍包含该战队的所有成员。</li><li>如果战队由五名以上的选手组成：对局中必须有一支队伍（蓝方或红方）的所有成员都属于该战队。</li></ul>
+<p>在 Stats of the Storm 中有两种创建战队的方式。</p>
+<h2 id="从对局详情创建战队">从对局详情创建战队</h2>
+<p><img src="https://ebshimizu.github.io/stats-of-the-storm/images/teams-01.png" alt="创建战队"></p>
+<p>最简便的方式是进入对局详情（Match Details）页面，然后以蓝方或红方创建战队。在页面顶部的 Teams 菜单中选择对应选项，即可创建战队或加入已有战队。向已有战队添加选手时，只会把尚未在该战队中的选手加进去。</p>
+<h2 id="从零创建战队">从零创建战队</h2>
+<p>在对局详情（Team Details）页面，点击 Edit 菜单并选择 New Team。</p>
+<p><img src="https://ebshimizu.github.io/stats-of-the-storm/images/teams-02.png" alt="创建战队"></p>
+<p>之后可以通过 Add Player 按钮添加选手。你也可以在 Team Details 的 Edit 菜单中修改战队名称或删除战队。</p>
+<p><a href="https://ebshimizu.github.io/stats-of-the-storm/">返回</a></p>
+        <nav class="pager" aria-label="文档翻页"><a class="pager-link prev" href="collections.html"><span class="pager-label">← 上一篇</span><span class="pager-title">使用集合</span></a><a class="pager-link next" href="filters.html"><span class="pager-label">下一篇 →</span><span class="pager-title">使用筛选器</span></a></nav>
+        <footer class="doc-foot">
+          <span>源文件 <code>docs/zh-CN/teams.md</code></span>
+          <span>运行 <code>node scripts/build-docs.js</code></span>
+        </footer>
+      </article>
+      <nav class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#从对局详情创建战队">从对局详情创建战队</a></li><li><a href="#从零创建战队">从零创建战队</a></li></ul></nav>
+    </div>
+  </div>
+</div>
+<div class="gs" id="global-search" hidden>
+  <div class="gs-backdrop" data-search-close></div>
+  <div class="gs-dialog" role="dialog" aria-modal="true" aria-label="全局搜索">
+    <div class="gs-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input class="gs-input" type="search" autocomplete="off" spellcheck="false" placeholder="搜索标题、章节与正文…" aria-label="搜索标题、章节与正文…">
+      <button class="gs-close" type="button" data-search-close aria-label="关闭">Esc</button>
+    </div>
+    <div class="gs-filters">
+      <button class="gs-chip is-on" type="button" data-scope="current">中文文档</button>
+      <button class="gs-chip" type="button" data-scope="all">中英双语</button>
+      <span class="gs-count"></span>
+    </div>
+    <div class="gs-results" role="listbox"></div>
+    <div class="gs-foot"><span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span></div>
+  </div>
+</div>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/doc.js"></script>
+</body>
+</html>

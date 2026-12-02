@@ -59,6 +59,12 @@ function summarizePlayerData(docs, playerAliases = {}) {
       };
     }
 
+    // tag is only parsed for matches where the battletag could be resolved,
+    // so a player's first doc may not have one - keep looking at later docs
+    if (match.tag !== undefined && !playerDetailStats[playerID].tag) {
+      playerDetailStats[playerID].tag = match.tag;
+    }
+
     playerDetailStats[playerID].games += 1;
     playerDetailStats[playerID].totalTime += match.length;
     playerDetailStats[playerID].votes += match.votes;

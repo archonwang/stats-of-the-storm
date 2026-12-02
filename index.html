@@ -19,6 +19,7 @@
     <script src="node_modules/chart.js/dist/Chart.min.js"></script>
     <script src="node_modules/vis/dist/vis.min.js"></script>
     <script src="js/util/advanced-analysis.js"></script>
+    <script src="js/i18n.js"></script>
     <!-- End Library includes -->
     <!-- Application includes -->
     <link rel="stylesheet" type="text/css" href="assets/css/index.css">
@@ -46,6 +47,7 @@
     <link rel="import" href="templates/about-page.html" name="about">
     <link rel="import" href="templates/trends-page.html" name="trends">
     <link rel="import" href="templates/maps-page.html" name="maps">
+    <script src="js/docs.js"></script>
     <script src="js/index.js"></script>
 
     <!-- End Application includes -->
@@ -78,6 +80,16 @@
         </div>
       </div>
       <a class="item" section-name="settings">Settings</a>
+      <div class="ui upward dropdown item" id="main-menu-language-dropdown">
+        <span class="text">中文</span>
+        <i class="dropdown icon"></i>
+        <div class="menu">
+          <div class="header">Language</div>
+          <div class="item" data-value="zh-CN">中文</div>
+          <div class="item" data-value="en">English</div>
+        </div>
+      </div>
+      <a class="item" id="main-menu-docs" title="Docs (F1)">Docs</a>
       <a class="item" section-name="about">About</a>
     </div>
     <div class="inverted pusher" id="page-wrapper">
@@ -317,6 +329,7 @@
           </div>
         </div>
         <div class="right menu">
+          <a class="item" id="section-menu-help-button" title="Docs (F1)"><i class="question circle outline icon"></i></a>
           <div class="ui scrolling dropdown link item" id="collection-switch-menu">
             Collection: <span class="collection-name">None</span></a>
             <div class="menu">

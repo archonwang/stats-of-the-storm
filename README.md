@@ -1,5 +1,7 @@
 # Stats of the Storm
 
+> English | [简体中文](README.zh-CN.md)
+
 A flexible stat tracker for Heroes of the Storm.
 
 Provides the ability to track individual stats, team stats in a league, and overall statistics

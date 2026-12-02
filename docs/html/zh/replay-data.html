@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>录像文件格式参考 · Stats of the Storm 文档中心</title>
+<meta name="description" content="回放容器、字段位置、Tracker/Message/Game 事件与地图机制解析。">
+<link rel="stylesheet" href="../assets/doc.css">
+<script>(function(){try{var s=localStorage.getItem("sots-docs-theme");var d=s?s==="dark":window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">S</span>
+      <span class="brand-text">
+        <span class="brand-name">Stats of the Storm</span>
+        <span class="brand-sub">文档</span>
+      </span>
+    </a>
+    <div class="side-tools">
+      <button class="side-search-trigger" type="button" data-search-open aria-label="搜索文档"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>搜索文档…</span><kbd>Ctrl K</kbd></button>
+    </div>
+    <nav class="side-nav"><div class="nav-group"><div class="nav-group-title">入门与总览</div><a class="nav-link" href="readme.html">项目总览</a><a class="nav-link" href="requirements.html">业务需求说明</a><a class="nav-link" href="architecture.html">功能架构说明</a><a class="nav-link" href="overview.html">文档索引</a></div><div class="nav-group"><div class="nav-group-title">使用指南</div><a class="nav-link" href="parser.html">解析录像</a><a class="nav-link" href="collections.html">使用集合</a><a class="nav-link" href="teams.html">创建战队</a><a class="nav-link" href="filters.html">使用筛选器</a><a class="nav-link" href="alias.html">使用别名</a><a class="nav-link" href="external-db.html">外部数据库</a><a class="nav-link" href="uninstall.html">彻底卸载</a></div><div class="nav-group"><div class="nav-group-title">参考资料</div><a class="nav-link" href="stat-defs.html">统计项定义</a><a class="nav-link active" href="replay-data.html">录像文件格式参考</a></div></nav>
+    <div class="side-foot">
+      <div>v3.0.0 · Markdown</div>
+      <div><a href="https://github.com/ebshimizu/stats-of-the-storm">GitHub</a></div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="crumbs">
+        <a href="../index.html">文档中心</a><span class="sep">/</span>参考资料<span class="sep">/</span><strong>录像文件格式参考</strong>
+      </div>
+      <button class="icon-button" type="button" data-search-open aria-label="全局搜索" title="全局搜索 (Ctrl+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="theme-toggle" type="button" aria-label="切换暗色模式" title="切换暗色模式"><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></button>
+      <div class="lang-switch"><span class="on">中文</span><a href="../en/replay-data.html">English</a></div>
+    </header>
+    <div class="content-wrap">
+      <article class="article">
+        <div class="doc-meta">
+          <span class="chip">中文</span>
+          <span class="chip muted">参考资料</span>
+        </div>
+<h1 id="风暴英雄回放数据参考">风暴英雄回放数据参考</h1><details class="toc-inline"><summary>本页目录</summary><ul class="toc-list"><li><a href="#通用元素">通用元素</a></li><li><a href="#对局基础信息">对局基础信息</a></li><li><a href="#玩家">玩家</a></li><li><a href="#选人draft">选人（Draft）</a></li><li><a href="#tracker-事件">Tracker 事件</a></li><li><a href="#message-事件">Message 事件</a></li><li><a href="#game-事件">Game 事件</a></li><li><a href="#地图机制的特殊情况">地图机制的特殊情况</a></li></ul></details>
+<p>本文档尽我所能详细记录了《风暴英雄》（Heroes of the Storm）回放文件中每一处有用数据的位置与类型。若你发现任何错误，请告知我。— Falindrith</p>
+<h2 id="通用元素">通用元素</h2>
+<p>在本文档中，末尾带 <code>[]</code> 的字段表示该元素是一个数组，而任何写在 <code>[]</code> 之后的字段名（例如 <code>m_playerList[].m_toon</code>）都假定存在于数组的所有元素上。</p>
+<h3 id="容器containers">容器（Containers）</h3>
+<p>大多数位置都会先引用一个容器对象（例如 <code>header</code>）。这些对象是解析器（parser）提供的可用对象。无论你选择哪种解析器，都应该能够指定提取这些容器。本文档假定你使用的是 <a href="https://github.com/nydus/heroprotocol">heroprotocol.js</a> 解析器。</p>
+<h3 id="从游戏循环换算游戏时间">从游戏循环换算游戏时间</h3>
+<p>游戏中几乎所有事件时间都是以游戏循环（game loop）为单位存储的。 游戏循环每秒运行 16 次，可以用 <code>loops / 16</code> 换算为秒。 注意，由于游戏内时钟正好有 610 帧的负时间偏移，这样算出的值并不会与游戏内显示的已进行时间一致。要得到任一事件的实际游戏内时间，可使用类似下面的函数：</p>
+<div class="codeblock"><span class="code-lang">javascript</span><pre><code>function loopsToGameSeconds(loops) {
+    return (loops - 610) / 16;
+}</code></pre></div>
+<h3 id="fixeddata">fixedData</h3>
+<p>存放在 <code>m_fixedData</code> 字段中的数据是定点数（fixed precision）整数。除以 4096 即可得到实际值。</p>
+<h3 id="保留的-tracker-playerid">保留的 Tracker PlayerID</h3>
+<p><code>trackerevents</code> 中的事件通常都与一个 PlayerID 关联。这些通常就是游戏中由人类控制的玩家，但系统把 PlayerID 11 和 12 保留作内部使用。 PlayerID 11 是蓝色方的 AI 玩家，负责管理小兵、建筑以及与蓝色方关联的任何非玩家控制的单位。同样，PlayerID 12 是红色方的 AI 玩家。</p>
+<p>人类玩家绝不应该被分配到这些 ID。如果你的对局中有观战者，他们可能会拥有 13 及以上的 ID，但不会与保留 ID 冲突。</p>
+<h3 id="那么任务quest层数在哪里">那么任务（Quest）层数在哪里？</h3>
+<p>肯定不在回放里。不知为何，任务的状态与任务完成情况都没有存储在回放中。某些单位可能会有与之关联的 <code>Upgrade</code> Tracker 事件，但使用得非常不一致。所以在暴雪把这些事件加入回放之前，重建任务层数的唯一方法就是根据 GameEvents 中的输入事件模拟整场游戏并跟踪结果。</p>
+<h3 id="追踪单位位置">追踪单位位置</h3>
+<p>有些事件带有位置数据。你可以借此追踪事件发生时某个单位所在的位置。更多细节请参考 <a href="https://github.com/barrett777/Heroes.ReplayParser/blob/1c7815245c9e7691ed30ef8f15d856e803f2788c/Heroes.ReplayParser/Unit.cs#L599">barrett777 的解析器</a>。</p>
+<h2 id="对局基础信息">对局基础信息</h2>
+<h3 id="版本">版本</h3>
+<p>位置：<code>header.m_version</code></p>
+<p>值：对象</p>
+<div class="codeblock"><span class="code-lang">text</span><pre><code>{
+    &quot;m_baseBuild&quot;: [int],
+    &quot;m_minor&quot;: [int],
+    &quot;m_revision&quot;: [int],
+    &quot;m_flags&quot;: [int],
+    &quot;m_major&quot;: [int],
+    &quot;m_build&quot;: [int]
+}</code></pre></div>
+<p>重建游戏版本：<code>m_major.m_minor.m_revision</code></p>
+<h3 id="已进行时间">已进行时间</h3>
+<p>位置：<code>header.m_elapsedGameLoops</code></p>
+<p>值：以已进行的游戏循环数表示的总时间。<strong>这不是实际的对局时长。</strong> 要正确判断对局时长，你需要追踪某一方的核心何时被摧毁。</p>
+<h3 id="地图">地图</h3>
+<p>位置：<code>details.m_title</code></p>
+<p>值：<em>本地化</em> 后的地图名称。</p>
+<h3 id="日期">日期</h3>
+<p>位置：<code>details.m_timeUTC</code></p>
+<p>值：以 <em>Windows File Time 格式</em> 表示的日期。这由于多种原因非常不可思议，但简而言之（tl;dr） 可以用下面的 javascript 函数进行转换：</p>
+<div class="codeblock"><span class="code-lang">javascript</span><pre><code>function winFileTimeToDate(filetime) {
+  return new Date(filetime / 10000 - 11644473600000);
+}</code></pre></div>
+<h3 id="模式">模式</h3>
+<p>位置：<code>initdata.m_syncLobbyState.m_gameDescription.m_gameOptions.m_ammId</code></p>
+<p>值：一个整数。</p>
+<div class="codeblock"><span class="code-lang">json</span><pre><code>{
+  &quot;50021&quot;: &quot;Versus AI&quot;,
+  &quot;50041&quot;: &quot;Practice&quot;,
+  &quot;50001&quot;: &quot;Quick Match&quot;,
+  &quot;50031&quot;: &quot;Brawl&quot;,
+  &quot;50051&quot;: &quot;Unranked Draft&quot;,
+  &quot;50061&quot;: &quot;Hero League&quot;,
+  &quot;50071&quot;: &quot;Team League&quot;,
+  &quot;-1&quot;: &quot;Custom&quot;
+}</code></pre></div>
+<h2 id="玩家">玩家</h2>
+<p>玩家数据散落在回放文件的各处，并且有各种不同的 ID 用于标明谁在何时做了什么。</p>
+<h3 id="玩家-id">玩家 ID</h3>
+<p>回放文件使用了多种玩家 ID，而且它们往往彼此并不匹配。</p>
+<h4 id="toon">Toon</h4>
+<p>位置：<code>details.m_playerList[].m_toon</code></p>
+<p>值：对象</p>
+<div class="codeblock"><span class="code-lang">text</span><pre><code>{
+    &quot;m_id&quot;: [int],
+    &quot;m_realm&quot;: [typically the number 1],
+    &quot;m_region&quot;: [one of: 1 (NA), 2 (EU), 3 (Asia?), 98 (PTR or Tournament Realm)],
+    &quot;m_programId&quot;: &quot;Hero&quot;
+}</code></pre></div>
+<p>构建 ToonHandle：<code>m_region + '-' + m_programId + '-' + m_realm + '-' + m_id</code></p>
+<p>Toon 对象可用于生成玩家的 ToonHandle。 ToonHandle 是按玩家、按区域分配的唯一标识符。这意味着同一名玩家在不同区域（realm）上会有不同的 toon ID。ToonHandle 应当作为你在内部追踪玩家的方式， 因为它对每名玩家都是不可变的。ToonHandle <strong>不能</strong>用于在 <code>trackerevents</code> 或回放文件中的几乎任何其他地方识别玩家。 你需要使用 Tracker ID 或其他 ID，详见下文。</p>
+<h4 id="tracker-playerid">Tracker PlayerID</h4>
+<p>位置：<code>trackerevents</code> 中事件 ID 为 <code>10</code>（stat）且事件名为 <code>PlayerInit</code> 的事件</p>
+<p>解析 <code>trackerevents</code> 时，任何引用 <code>PlayerID</code> 的事件使用的都是 <code>PlayerInit</code> 事件中包含的值。这些事件的相关数据：</p>
+<ul><li>ToonHandle：<code>event.m_stringData[1].m_value</code></li><li>Tracker PlayerID：<code>event.m_intData[0].m_value</code></li><li>队伍：<code>event.m_intData[1].m_value</code> - 重要：这不是从零开始索引的。队伍会是 1（蓝）或 2（红）</li><li>控制者：<code>event.m_stringData[0].m_value</code> - 如果值为 &quot;Computer&quot;，则是 AI</li></ul>
+<h4 id="working-set-slot-id">Working Set Slot ID</h4>
+<p>位置：<code>details.m_playerList[].m_workingSetSlotId</code></p>
+<p>值：Int</p>
+<p>据我所知，这只在 <code>trackerevents</code> 中用于确定选人顺序。在其他任何地方使用 此 ID 都会导致错误，玩家无法被映射回正确的 ToonHandle。 详见选人（Draft）一节。</p>
+<h4 id="lobby-id">Lobby ID</h4>
+<p>位置：<code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_userId</code></p>
+<p>值：int</p>
+<p><code>gameevents</code> 和 <code>messageevents</code> 用它来判断玩家执行的操作与发送的消息。 ToonHandle 可通过 <code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_toonHandle</code> 在此数组中访问。</p>
+<h3 id="名称">名称</h3>
+<p>位置：<code>details.m_playerList[].m_name</code></p>
+<p>值：字符串</p>
+<h3 id="英雄">英雄</h3>
+<p>位置：<code>details.m_playerList[].m_hero</code></p>
+<p>值：<em>本地化</em> 后的英雄名称。</p>
+<p>注意：对于卢西奥（Lucio），名称中实际上包含 u 上的重音符，所以请确保你的英雄键设置正确，否则识别这一个英雄时会出问题。</p>
+<h3 id="禁言惩罚">禁言惩罚</h3>
+<p>位置：<code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_hasSilencePenalty</code></p>
+<p>值：bool</p>
+<h3 id="语音禁言惩罚">语音禁言惩罚</h3>
+<p>位置：<code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_hasVoiceSilencePenalty</code></p>
+<p>值：bool。</p>
+<p>在 62424 版本之前可能不存在。</p>
+<h3 id="外观cosmetics">外观（Cosmetics）</h3>
+<p>包含在 lobby state 的槽位中。</p>
+<h4 id="皮肤">皮肤</h4>
+<p>位置：<code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_skin</code></p>
+<p>值：字符串。内部皮肤 ID。</p>
+<h4 id="播报员">播报员</h4>
+<p>位置：<code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_announcerPack</code></p>
+<p>值：字符串。内部播报员 ID。</p>
+<h4 id="坐骑">坐骑</h4>
+<p>位置：<code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_mount</code></p>
+<p>值：字符串。内部坐骑 ID。</p>
+<h4 id="喷漆">喷漆</h4>
+<p>位置：<code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_spray</code></p>
+<p>值：bool</p>
+<h4 id="是否为暴雪员工">是否为暴雪员工</h4>
+<p>位置：<code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_isBlizzardStaff</code></p>
+<p>值：bool</p>
+<h4 id="是否有生效的经验加成">是否有生效的经验加成</h4>
+<p>位置：<code>initdata.m_syncLobbyState.m_lobbyState.m_slots[].m_hasActiveBoost</code></p>
+<p>值：bool 自 2.40 起</p>
+<h3 id="天赋">天赋</h3>
+<p>见 <code>EndOfGameTalentChoices</code> Tracker 事件。</p>
+<h2 id="选人draft">选人（Draft）</h2>
+<p>从《风暴英雄》2.0 起，选人数据是一致的，但 2.0 之前有些不可靠</p>
+<h3 id="禁用bans">禁用（Bans）</h3>
+<p>位置：<code>attributeevents.scopes[&quot;16&quot;]</code></p>
+<p>值：包含若干含义隐晦的键的对象。</p>
+<p>相关数据：</p>
+<ul><li><code>attributeevents.scopes[&quot;16&quot;][&quot;4023&quot;][0].value</code> - 蓝色方 Ban 1</li><li><code>attributeevents.scopes[&quot;16&quot;][&quot;4025&quot;][0].value</code> - 蓝色方 Ban 2</li><li><code>attributeevents.scopes[&quot;16&quot;][&quot;4028&quot;][0].value</code> - 红色方 Ban 1</li><li><code>attributeevents.scopes[&quot;16&quot;][&quot;4030&quot;][0].value</code> - 红色方 Ban 2</li><li><code>attributeevents.scopes[&quot;16&quot;][&quot;4043&quot;][0].value</code> - 蓝色方 Ban 3</li><li><code>attributeevents.scopes[&quot;16&quot;][&quot;4045&quot;][0].value</code> - 红色方 Ban 3</li></ul>
+<p>这些对象各自返回一个英雄 Attribute 值（通常是英雄内部名称的前 4 个字母，它一般 与显示名称并不对应）。建议使用 heroes-talents 来解析这些名称。 注意，在 attribute 事件中，<code>scopes</code> 是一个对象，但其中的数字键是一个长度为 1、内含一个对象的数组。</p>
+<p>备用位置：<code>trackerevents</code> 中 <code>_event</code> 值为 <code>NNet.Replay.Tracker.SHeroBannedEvent</code> 的事件。该事件 在 <code>event._m_hero</code> 中包含被禁用的英雄，在 <code>event.m_controllingTeam</code> 中包含禁用它的队伍。蓝色方为 1，红色方为 2。 <code>m_hero</code> 包含英雄的 <em>内部</em> 名称（例如 <code>Brightwing</code> 对应 <code>FaerieDragon</code>）。</p>
+<h3 id="选择picks">选择（Picks）</h3>
+<p>位置：<code>trackerevents</code> 中 <code>_event</code> 值为 <code>NNet.Replay.Tracker.SHeroPickedEvent</code> 的事件</p>
+<p>值：对象。</p>
+<p>相关数据：</p>
+<ul><li><code>event.m_controllingPlayer</code> - 这映射到玩家的 Working Set Slot ID。使用其他任何 ID 都可能导致选人数据不正确。</li><li><code>event.m_hero</code> - 内部英雄名称。如果你已把 Working Set Slot ID 映射到 ToonHandle，就能轻松解析出显示的英雄名称。</li></ul>
+<h3 id="属性英雄名atrribute-hero-name">属性英雄名（Atrribute Hero Name）</h3>
+<p>回放中的许多地方会使用本地化英雄名与内部英雄 ID。为解决由此带来的问题， 可使用位于 <code>attributeevents</code> 中的 attribute ID。</p>
+<p>位置：<code>attributeevents.scopes[{Player Tracker ID}][&quot;4002&quot;][0].value</code></p>
+<p>使用 heroes-talents 仓库的数据把 attribute id 解析为英雄名称。</p>
+<h3 id="英雄等级">英雄等级</h3>
+<p>位置：<code>attributeevents.scopes[][&quot;4008&quot;][0].value</code></p>
+<p>《风暴英雄》2.0 之后暴雪从未更新过这个字段，所以我们目前只能卡在英雄等级 20。</p>
+<h3 id="其他属性">其他属性</h3>
+<p>更多属性值列表见 <a href="https://github.com/barrett777/Heroes.ReplayParser/blob/master/Heroes.ReplayParser/MPQFiles/ReplayAttributeEvents.cs#L313">barrett777/Heroes.ReplayParser</a>。</p>
+<h2 id="tracker-事件">Tracker 事件</h2>
+<p>Tracker 事件存储在 <code>trackerevents</code> 数组中。这是一个很长的、由单个事件对象组成的数组。 每个 tracker 对象都必须包含以下字段：</p>
+<div class="codeblock"><span class="code-lang">text</span><pre><code>{
+    &quot;_event&quot;: [string],
+    &quot;_eventid&quot;: [int],
+    &quot;_gameloop&quot;: [int]
+}</code></pre></div>
+<p>事件还会有额外字段，具体取决于 <code>_eventid</code> 字段的值。<code>_event</code> 字符串 是 <code>_eventid</code> 的文本版本，所以直接用 <code>_eventid</code> 来对事件做 case 判断可能更快。 本节中，事件对象将被称为 <code>event</code>。</p>
+<p>许多地图都有 Tracker 事件来记录哪一方赢了机制，但也有一些值得注意的例外。 缺少机制检测方式、或检测方式复杂的地图：</p>
+<ul><li>黑心湾（Blackheart's Bay） - 其他解析器引用了一个 <code>GhostShipCaptured</code> 事件，但我在自己的文件里从未见过该
+事件。所以目前我不知道如何判断某支队伍何时上交了足够数量的金币。</li><li>布莱克西斯禁区（Braxis Holdout） - 没有虫群波次生成时的 Tracker 事件，但有办法确定
+它何时生成，以及双方各自的强度。这是一种复杂的方法，详见<a href="#braxisWaveDetection">单独的一节</a>。</li><li>弹头枢纽站（Warhead Junction） - 据我所知，核弹的生成时间没有被追踪。不过可以追踪
+核弹何时被投放，以及施法是否被打断。详见<a href="#warheadNukes">这一节</a>。</li><li>沃斯卡娅铸造厂（Volskaya Foundry） - 我认为控制点的分数没有被保存。不过你可以检测特里格拉夫（Triglav）何时生成
+以及哪支队伍控制它。详见<a href="#volskayaTriglav">这一节</a>。</li><li>花村（Hanamura Version 1） - 我没能找到这张地图的任何机制数据，但它也已经
+不在游戏里了，所以我没有太深入地去查。</li></ul>
+<p><strong>Tracker 事件列表</strong></p>
+<p>感兴趣的事件都链接到了对应的章节</p>
+<div class="table-scroll"><table><thead><tr><th>_eventID</th><th>名称</th><th>备注</th></tr></thead><tbody><tr><td>1</td><td><a href="#tracker1">单位出生</a></td><td></td></tr><tr><td>2</td><td><a href="#tracker2">单位死亡</a></td><td></td></tr><tr><td>3</td><td><a href="#tracker3">单位归属变更</a></td><td></td></tr><tr><td>4</td><td>Unit Type Change</td><td></td></tr><tr><td>5</td><td>Upgrade</td><td>我猜某些英雄在完成任务时会收到此事件？在我看来，它应该在任务的一部分或整个任务完成时都触发，但实际并没有。暴雪求你了。</td></tr><tr><td>6</td><td>Unit Init</td><td></td></tr><tr><td>7</td><td>Unit Done</td><td></td></tr><tr><td>8</td><td>Unit Positions</td><td><a href="https://github.com/Blizzard/heroprotocol">heroprotocol</a> 仓库中有关于此事件的更多信息。</td></tr><tr><td>9</td><td>Player Setup</td><td>这与 <code>Stat</code> 的 <code>PlayerInit</code> 事件不同，我的解析器没有使用它</td></tr><tr><td>10</td><td><a href="#tracker10">Stat</a></td><td>大多数有意思的数据都存储在这些事件中</td></tr><tr><td>11</td><td><a href="#tracker11">Score</a></td><td></td></tr><tr><td>12</td><td>Unit Revived</td><td></td></tr><tr><td>13</td><td><a href="#tracker13">英雄禁用</a></td><td></td></tr><tr><td>14</td><td><a href="#tracker14">英雄选择</a></td><td></td></tr><tr><td>15</td><td>Hero Swapped</td><td>表示发生了一次交换。其实不太需要，因为无论是否交换，<code>HeroPicked</code> 都带有正确的关联英雄</td></tr></tbody></table></div>
+<h3 id="tracker1">单位出生（Unit Born） (Nnet.Replay.Tracker.SUnitBornEvent), _eventid = 1</h3>
+<p>单位生成时出现。这些事件的基本信息都相同。</p>
+<p>内容：</p>
+<ul><li>生成时的游戏循环：<code>event._gameloop</code></li><li>单位类型名：<code>event.m_unitTypeName</code></li><li>单位 Tag 索引：<code>event.m_unitTagIndex</code></li><li>单位回收 Tag：<code>event.m_unitTagRecycle</code> - 回收 tag 与单位 tag 一起可用于
+唯一标识一个单位。可以用像 <code>m_unitTagIndex-m_unitTagRecycle</code> 这样简单的东西来标识单位。
+这些 tag 是唯一用于判断哪些单位已经死亡的信息，所以如果需要后续使用，请在本事件中保存它们。</li><li>维护玩家 ID：<code>event.m_upkeepPlayerId</code> - 这也是一个 tracker ID。如果它是 <code>11</code>，则该单位
+属于蓝色方。如果它是 <code>12</code>，则属于红色方。如果是其他值，它应当对应
+某个玩家的 tracker ID。</li><li>X 坐标：<code>event.m_x</code></li><li>Y 坐标：<code>event.m_y</code></li></ul>
+<h4 id="有用的单位类型名">有用的单位类型名</h4>
+<p>下面的列表并不穷尽，但应该包含了大多数我们关心的单位。</p>
+<p><strong>通用单位</strong></p>
+<div class="table-scroll"><table><thead><tr><th>单位类型 ID</th><th>备注</th></tr></thead><tbody><tr><td><code>KingsCore</code></td><td>核心</td></tr><tr><td><code>VanndarStormpike</code></td><td>奥特兰克山隘的蓝色方核心</td></tr><tr><td><code>DrekThar</code></td><td>奥特兰克山隘的红色方核心</td></tr><tr><td><code>FootmanMinion</code></td><td>近战小兵</td></tr><tr><td><code>RangedMinion</code></td><td></td></tr><tr><td><code>WizardMinion</code></td><td>会掉落恢复之球的那一种</td></tr><tr><td><code>RegenGlobe</code></td><td></td></tr><tr><td><code>RegenGlobeNeutral</code></td><td>这些是紫色的那些。</td></tr><tr><td><code>UnderworldSummonedBoss</code></td><td>鬼矿的魔像。这不是圣坛里的那个单独 Boss，而是为每支队伍生成的魔像。</td></tr><tr><td><code>RavenLordTribute</code></td><td>诅咒谷的贡品</td></tr><tr><td><code>DragonShireShrineSun</code></td><td>太阳圣坛。可追踪由哪支队伍控制。见<a href="#beacons">圣坛控制</a>。</td></tr><tr><td><code>DragonShireShrineMoon</code></td><td>月亮圣坛。可追踪由哪支队伍控制。见<a href="#beacons">圣坛控制</a></td></tr><tr><td><code>VehiclePlantHorror</code></td><td>恐魔（Garden Terror）</td></tr><tr><td><code>VehicleDragon</code></td><td>龙骑士</td></tr><tr><td><code>SoulEater</code></td><td>织网者</td></tr><tr><td><code>VolskayaVehicle</code></td><td>特里格拉夫保护者</td></tr><tr><td><code>NukeTargetMinimapIconUnit</code></td><td>这似乎是在引导核弹时出现的瞄准圈。详见<a href="#warheadNukes">弹头枢纽站</a></td></tr><tr><td><code>ZergHiveControlBeacon</code></td><td>布莱克西斯的一个控制点。可追踪由哪支队伍控制。见<a href="#beacons">圣坛控制</a>。</td></tr><tr><td><code>ZergPathDummy</code></td><td>虫群波次生成时，该单位会出现在单位出生事件中</td></tr><tr><td><code>BossDuelLanerHeaven</code></td><td>天堂不朽者</td></tr><tr><td><code>BossDuelLanerHell</code></td><td>地狱不朽者</td></tr><tr><td><code>WarheadSingle</code></td><td>标准弹头生成</td></tr><tr><td><code>WarheadDropped</code></td><td>玩家死亡后掉落的弹头。</td></tr><tr><td><code>HealingPulsePickup</code></td><td>部分较新地图上的治疗脉冲道具</td></tr><tr><td><code>TurretPickup</code></td><td>部分较新地图上的炮塔道具</td></tr><tr><td><code>Payload_Neutral</code></td><td>中立运载目标单位（花村寺）。可追踪单位归属来判断谁在运载目标上。</td></tr></tbody></table></div>
+<p><strong>雇佣兵</strong></p>
+<p>此处列出的单位是在兵线上生成的单位。在营地生成的中立单位类型则是 不同的单位。请保存 tag ID，以便与死亡事件匹配，从而找出它们存活了多久。</p>
+<div class="table-scroll"><table><thead><tr><th>单位类型 ID</th><th>备注</th></tr></thead><tbody><tr><td><code>TerranHellbat</code></td><td>地狱蝠雇佣兵营地（也是奥特兰克山隘的攻城营地）</td></tr><tr><td><code>TerranArchangelLaner</code></td><td>布莱克西斯 Boss</td></tr><tr><td><code>TerranGoliath</code></td><td>歌利亚雇佣兵营地</td></tr><tr><td><code>SlimeBossLaner</code></td><td>弹头枢纽站 Boss</td></tr><tr><td><code>JungleGraveGolemLaner</code></td><td>诅咒谷/天空殿/蜘蛛墓/奥特兰克 Boss</td></tr><tr><td><code>MercLanerSiegeGiant</code></td><td>攻城营地</td></tr><tr><td><code>MercGoblicSapperLaner</code></td><td>地精爆破手</td></tr><tr><td><code>MercSiegeTrooperLaner</code></td><td>斗士营地，在部分地图上</td></tr><tr><td><code>MercSummonerLaner</code></td><td>召唤营地</td></tr><tr><td><code>MercSummonerLanerMinionDummy</code></td><td>召唤营地的召唤物，数量很多</td></tr><tr><td><code>MercLanerRangedOgre</code></td><td>斗士营地单位（我想是吧？）</td></tr><tr><td><code>MercLanerMeleeOgre</code></td><td>斗士营地单位</td></tr><tr><td><code>MercLanerMeleeKnight</code></td><td>骑士营地单位</td></tr><tr><td><code>MercLanerRangedMage</code></td><td>骑士营地法师单位</td></tr><tr><td><code>MercLanerSentinel</code></td><td>哨兵（花村寺攻城营地）</td></tr></tbody></table></div>
+<p><strong>建筑</strong></p>
+<div class="table-scroll"><table><thead><tr><th>单位类型 ID</th><th>备注</th></tr></thead><tbody><tr><td><code>TownTownHallL2</code></td><td>堡垒（L2）</td></tr><tr><td><code>TownMoonwellL2</code></td><td>堡垒之井（L2）</td></tr><tr><td><code>TownCannonTowerL2</code></td><td>堡垒塔（L2）</td></tr><tr><td><code>TownTownHallL3</code></td><td>要塞（L3）</td></tr><tr><td><code>TownMoonwellL3</code></td><td>要塞之井（L3）</td></tr><tr><td><code>TownCannonTowerL3</code></td><td>要塞塔（L3）</td></tr></tbody></table></div>
+<p><strong>布莱克西斯单位</strong></p>
+<div class="table-scroll"><table><thead><tr><th>单位类型 ID</th><th>备注</th></tr></thead><tbody><tr><td><code>ZergZergling</code></td><td>跳虫</td></tr><tr><td><code>ZergBaneling</code></td><td>爆虫</td></tr><tr><td><code>ZergHydralisk</code></td><td>刺蛇</td></tr><tr><td><code>ZergGuardian</code></td><td>守护者</td></tr><tr><td><code>ZergUltralisk</code></td><td>雷兽</td></tr></tbody></table></div>
+<h4 id="小兵经验表">小兵经验表</h4>
+<p>就直接把代码里的小兵经验数组抄过来。 蜘蛛女王的墓穴除了投石车之外，其他所有单位显然都有不同的经验表。 在 30 分钟时达到上限。 小兵在单位出生时（而不是死亡时）被赋予经验值，所以你不能把小兵攒起来拿额外经验。</p>
+<div class="codeblock"><span class="code-lang">javascript</span><pre><code>const MinionXP = {
+  FootmanMinion:  [70, 71, 72, 73, 74, 76, 77, 78, 79, 80, 82, 83, 84, 85, 86, 88, 89, 90, 91, 92, 94, 95, 96, 97, 98, 100, 101, 102, 103, 104, 106],
+  WizardMinion:   [62, 64, 66, 67, 69, 71, 73, 75, 76, 78, 80, 82, 84, 85, 87, 89, 91, 93, 94, 96, 98, 100, 102, 103, 105, 107, 109, 111, 112, 114, 116],
+  RangedMinion:   [60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120],
+  CatapultMinion: [1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 35, 36, 37]
+};
+
+const TombMinionXP = {
+  FootmanMinion: [55, 56, 57, 58, 59, 61, 62, 63, 64, 65, 67, 68, 69, 70, 71, 73, 74, 75, 76, 77 ,79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 90, 92],
+  WizardMinion:  [51, 53, 55, 56, 58, 60, 62, 64, 65, 67, 69, 71, 73, 74, 76, 78, 80, 82, 83, 85, 87, 89, 91, 92, 94, 96, 98, 100, 101, 103, 105],
+  RangedMinion:  [51, 53, 55, 57, 59, 61, 63, 65, 67, 69, 71, 73, 75, 77, 79, 81, 83, 85, 87, 89, 91, 93, 95, 97, 99, 101, 103, 105, 107, 109, 111],
+  CatapultMinion: [1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 35, 36, 37]
+};</code></pre></div>
+<h3 id="tracker2">单位死亡（Unit Died） (NNet.Replay.Tracker.SUnitDiedEvent), _eventid = 2</h3>
+<p>单位死亡时触发。这包括建筑，建筑不过就是不会移动的单位。</p>
+<p>内容：</p>
+<ul><li>死亡时的游戏循环：<code>event._gameloop</code></li><li>单位 Tag 索引：<code>event.m_unitTagIndex</code></li><li>单位回收 Tag：<code>event.m_unitTagRecycle</code> - 回收 tag 与单位 tag 一起可用于
+唯一标识一个单位。可以用像 <code>m_unitTagIndex-m_unitTagRecycle</code> 这样简单的东西来标识单位。
+这些 tag 是死亡事件中唯一出现的信息，所以希望你之前已经保存过它们了。</li><li>击杀者 Tracker ID：<code>event.m_killerPlayerId</code> - 击杀该单位的玩家的 Tracker ID。
+它可能是 <code>null</code>，这种情况会在布莱克西斯非常特定的情形下出现。</li></ul>
+<h3 id="tracker3">单位归属变更（Unit Owner Change） (NNet.Replay.Tracker.SUnitOwnerChangeEvent), _eventid = 3</h3>
+<p>当某个单位被另一个玩家控制时触发。通常用于 载具（龙骑士、恐魔、保护者等）。</p>
+<p>内容：</p>
+<ul><li>事件游戏循环：<code>event._gameloop</code></li><li>控制玩家：<code>even.m_controlPlayerId</code> - 如果该值为 0，表示没有玩家控制
+该单位。玩家 11 是蓝色方，玩家 12 是红色方。否则它就是 Tracker Player ID。</li><li>单位 Tag 索引：<code>event.m_unitTagIndex</code></li><li>单位回收 Tag：<code>event.m_unitTagRecycle</code> - 回收 tag 与单位 tag 一起可用于
+唯一标识一个单位。可以用像 <code>m_unitTagIndex-m_unitTagRecycle</code> 这样简单的东西来标识单位。
+这些 tag 是死亡事件中唯一出现的信息，所以希望你之前已经保存过它们了。</li></ul>
+<p>此事件可用于判断谁控制着某个载具（恐魔、龙骑士），或者布莱克西斯/巨龙镇上的 圣坛/信标。更多细节见<a href="#beacon">圣坛控制</a>。</p>
+<h3 id="tracker10">Stat 事件（Stat Events） (NNet.Replay.Tracker.SStatGameEvent), _eventid 10</h3>
+<p>Stat 事件都带有一个额外的 <code>m_eventName</code> 参数，用于决定它们包含什么数据。 下面列出相关的游戏事件。对于所有这些对象，<code>_eventid = 10</code>。</p>
+<h4 id="玩家初始化player-init">玩家初始化（Player Init）</h4>
+<p>事件名：<code>PlayerInit</code></p>
+<p>游戏中每个控制英雄的玩家都在这里被初始化。观战者不会出现。 此处引用的 ID 值会用于后续的 Stat 事件，并且可以与 ToonHandle 关联起来， 以唯一标识玩家。</p>
+<p>内容：</p>
+<ul><li>Tracker PlayerID：<code>event.m_intData[0].m_value</code></li><li>ToonHandle：<code>event.m_intData[1].m_value</code></li></ul>
+<h4 id="大门开启gates-open">大门开启（Gates Open）</h4>
+<p>事件名：<code>GatesOpen</code></p>
+<p>此事件标记对局时间 0:00。到目前为止，每一场对局都是在加载后 610 个循环时开始的， 但如果这个值发生变化，可以用此事件来判断哪个循环对应 0:00。</p>
+<p>没有相关内容。使用 <code>_gameloop</code> 获取对局开始时的循环。</p>
+<h4 id="对局结束时的天赋选择end-of-game-talent-choices">对局结束时的天赋选择（End of Game Talent Choices）</h4>
+<p>事件名：<code>EndOfGameTalentChoices</code></p>
+<p>内容：</p>
+<ul><li>Tracker PlayerID：<code>event.m_intData[0].m_value</code></li><li>等级：<code>event.m_intData[1].m_value</code></li><li>天赋：存储在 <code>event.m_stringData[]</code> 中，其 <code>m_key = Tier [1/2/3/4/5/6/7] Choice</code>。也就是索引 <code>3-9</code>。天赋 ID 位于 <code>m_value</code>。
+建议使用 heroes-talents 来解析内部天赋名。</li><li>胜/负：<code>event.m_stringData[1].m_value</code> - 玩家获胜则为 <code>Win</code>，失败则为 <code>Loss</code>。</li><li>英雄：<code>event.m_stringData[0].m_value</code> - 似乎是带 <code>Hero</code> 前缀的内部英雄名</li><li>地图：<code>event.m_stringData[2].m_value</code> - 内部地图名</li></ul>
+<h4 id="周期性经验明细periodic-xp-breakdown">周期性经验明细（Periodic XP Breakdown）</h4>
+<p>事件名：<code>PeriodicXPBreakdown</code></p>
+<p>内容（经验值以定点数存储，除以 <code>4096</code> 得到正确数值）：</p>
+<ul><li>小兵经验：<code>event.m_fixedData[2].m_value</code></li><li>非兵线单位经验（Creep XP）：<code>event.m_fixedData[3].m_value</code></li><li>建筑经验：<code>event.m_fixedData[4].m_value</code></li><li>英雄经验：<code>event.m_fixedData[5].m_value</code></li><li>Trickle 经验：<code>event.m_fixedData[6].m_value</code></li><li>队伍：<code>event.m_intData[0].m_value</code> - 蓝色方为 1，红色方为 2</li><li>队伍等级：<code>event.m_intData[1].m_value</code> - 当前队伍等级</li></ul>
+<p>这些事件在回放文件中每分钟出现一次。</p>
+<h4 id="对局结束时的经验明细end-of-game-xp-breakdown">对局结束时的经验明细（End of Game XP Breakdown）</h4>
+<p>事件名：<code>EndOfGameXPBreakdown</code></p>
+<p>内容：</p>
+<ul><li>小兵经验：<code>event.m_fixedData[0].m_value</code></li><li>非兵线单位经验（Creep XP）：<code>event.m_fixedData[1].m_value</code></li><li>建筑经验：<code>event.m_fixedData[2].m_value</code></li><li>英雄经验：<code>event.m_fixedData[3].m_value</code></li><li>Trickle 经验：<code>event.m_fixedData[4].m_value</code></li><li>Tracker PlayerID：<code>event.m_intData[0].m_value</code></li></ul>
+<p>不知为何，这个不是按队伍记录，而是按玩家写入的。据我所知，每个玩家的这个值都一样。</p>
+<h4 id="玩家死亡player-death">玩家死亡（Player Death）</h4>
+<p>事件名：<code>PlayerDeath</code></p>
+<p>内容：</p>
+<ul><li>被击杀的 Tracker Player ID：<code>event.m_intData[0].m_value</code> - 死亡的玩家总是在索引 0。</li><li>击杀者 Tracker ID：<code>event.m_intData[1+].m_value</code> - 这是一个长度可变的数组。如果想确认
+拿到的是正确的数据，击杀玩家的 <code>m_key</code> 值是 <code>KillingPlayer</code>。</li><li>X 坐标：<code>event.m_fixedData[0].m_value</code> - 定点数，除以 4096</li><li>Y 坐标：<code>event.m_fixedData[1].m_value</code> - 定点数，除以 4096</li></ul>
+<h4 id="拾取恢复之球regen-globe-picked-up">拾取恢复之球（Regen Globe Picked Up）</h4>
+<p>事件名：<code>RegenGlobePickedUp</code></p>
+<p>内容：</p>
+<ul><li>Tracker PlayerID：<code>event.m_intData[0].m_value</code></li></ul>
+<h4 id="升级level-up">升级（Level Up）</h4>
+<p>事件名：<code>LevelUp</code></p>
+<p>每个玩家各触发一次。所以每当一支队伍升级，你都会收到大约 5 个这样的事件。</p>
+<p>内容：</p>
+<ul><li>等级：<code>event.m_intData[1].m_value</code></li><li>Tracker PlayerID：<code>event.m_intData[0].m_value</code></li></ul>
+<h4 id="雇佣兵营地被占领mercenary-camp-captured">雇佣兵营地被占领（Mercenary Camp Captured）</h4>
+<p>事件名：<code>JungleCampCapture</code></p>
+<p>某支队伍占领任何雇佣兵营地时触发。</p>
+<p>内容：</p>
+<ul><li>队伍：<code>event.m_fixedData[0].m_value</code> - <strong>定点整数</strong>格式的队伍。换算后 1：蓝色，2：红色。</li><li>营地类型：<code>event.m_stringData[0].m_value</code> - 营地类型。通常没什么特别的用处（会写成 <code>siege</code> 或 <code>bruiser</code> 之类）。</li></ul>
+<p>关于末日塔（Towers of Doom）的特殊说明：如果在该地图上营地类型是 <code>Boss Camp</code>，那就是那个向核心发射 4 发 炮弹的 Boss。</p>
+<h4 id="对局结束点赞end-of-game-upvote">对局结束点赞（End of Game Upvote）</h4>
+<p>事件名：<code>EndOfGameUpVotesCollected</code></p>
+<p>它持续记录每个玩家获得的点赞数。 你可以用它来同时识别谁获得了赞以及谁给出了赞。</p>
+<p>内容：</p>
+<ul><li>被点赞的 Tracker PlayerID：<code>event.m_intData[0].m_value</code></li><li>点赞者的 Tracker PlayerID：<code>event.m_intData[1].m_value</code></li><li>当前票数：<code>event.m_intData[2].m_value</code></li></ul>
+<h4 id="使用喷漆spray-used">使用喷漆（Spray Used）</h4>
+<p>事件名：<code>LootSprayUsed</code></p>
+<p>内容：</p>
+<ul><li>ToonHandle：<code>event.m_stringData[1].m_value</code></li><li>类型：<code>event.m_stringData[2].m_value</code> - 喷漆内部 ID</li><li>X 坐标：<code>event.m_fixedData[0].m_value</code></li><li>Y 坐标：<code>event.m_fixedData[1].m_value</code></li></ul>
+<h4 id="使用语音台词voice-line-used">使用语音台词（Voice Line Used）</h4>
+<p>事件名：<code>LootVoiceLineUsed</code></p>
+<p>内容：</p>
+<ul><li>ToonHandle：<code>event.m_stringData[1].m_value</code></li><li>类型：<code>event.m_stringData[2].m_value</code> - 语音台词内部 ID</li><li>X 坐标：<code>event.m_fixedData[0].m_value</code></li><li>Y 坐标：<code>event.m_fixedData[1].m_value</code></li></ul>
+<h4 id="天空殿发射炮弹sky-temple-shot-fired">天空殿：发射炮弹（Sky Temple: Shot Fired）</h4>
+<p>事件名：<code>SkyTempleShotsFired</code></p>
+<p>事件名说的是 shots（复数），但据我所知其实只有 1 发。</p>
+<p>内容：</p>
+<ul><li>队伍：<code>event.m_intData[2].m_value</code> - 1：蓝色，2：红色</li><li>伤害：<code>event.m_fixedData[0].m_value</code></li></ul>
+<h4 id="天空殿神殿被占领sky-temple-temple-captured">天空殿：神殿被占领（Sky Temple: Temple Captured）</h4>
+<p>事件名：<code>SkyTempleCaptured</code></p>
+<p>我实际上没用过这个事件，所以忘了里面有什么。</p>
+<h4 id="末日塔祭坛被占领towers-of-doom-altar-captured">末日塔：祭坛被占领（Towers of Doom: Altar Captured）</h4>
+<p>事件名：<code>Altar Captured</code></p>
+<p>是的，事件名里有一个空格。是的，它和大多数 其他事件名不一致。这个事件表示末日塔地图上某座塔被占领。</p>
+<p>内容：</p>
+<ul><li>队伍：<code>event.m_intData[0].m_value</code> - 1：蓝色，2：红色</li><li>已拥有：<code>event.m_intData[1].m_value</code> - 这是占领方控制的堡垒数量。
+造成的伤害量为此值 +1，因为每支队伍至少会造成 1 点基础伤害。</li></ul>
+<h4 id="末日塔六城事件开始towers-of-doom-six-town-event-start">末日塔：六城事件开始（Towers of Doom: Six Town Event Start）</h4>
+<p>事件名：<code>Six Town Event Start</code></p>
+<p>此事件表示某一方拥有地图上全部六座堡垒。 它标记此类事件的开始。 注意，tracker 不会追踪六城事件期间发射的核心炮弹。</p>
+<p>内容：</p>
+<ul><li>队伍：<code>event.m_intData[0].m_value</code> - 1：蓝色，2：红色</li></ul>
+<h4 id="末日塔六城事件结束towers-of-doom-six-town-event-end">末日塔：六城事件结束（Towers of Doom: Six Town Event End）</h4>
+<p>事件名：<code>Six Town Event End</code></p>
+<p>这是与 Six Town Event Start 配对的事件。 它有时可能并不会真的出现在回放中。这可能是因为 游戏在另一方重新夺回堡垒之前就结束了。</p>
+<p>内容：</p>
+<ul><li>队伍：<code>event.m_intData[0].m_value</code> - 1：蓝色，2：红色</li></ul>
+<h4 id="末日塔堡垒被占领towers-of-doom-fort-captured">末日塔：堡垒被占领（Towers of Doom: Fort Captured）</h4>
+<p>事件名：<code>Town Captured</code></p>
+<p>某支队伍占领堡垒时触发。</p>
+<p>内容：</p>
+<ul><li>ownedBy：<code>event.m_intData[0].m_value</code> - 现在控制该建筑的一方 AI 玩家。减去 10 即可得到 1（蓝色）
+或 2（红色），与通常一样。</li></ul>
+<h4 id="永恒战场不朽者被击败battlefield-of-eternity-immortal-defeated">永恒战场：不朽者被击败（Battlefield of Eternity: Immortal Defeated）</h4>
+<p>事件名：<code>Immortal Defeated</code></p>
+<p>这个标题有点误导，因为它表示的是不朽者战斗结束， 而不是某支队伍召唤的不朽者死亡。</p>
+<p>内容：</p>
+<ul><li>winner：<code>event.m_intData[1].m_value</code> - 队伍 ID。1：蓝色，2：红色</li><li>duration：<code>event.m_intData[2].m_value</code> - 不朽者存在了多久</li><li>power：<code>event.m_fixedData[0].m_value</code> - 不朽者生成时拥有的护盾量</li></ul>
+<h4 id="诅咒谷贡品被收集cursed-hollow-tribute-collected">诅咒谷：贡品被收集（Cursed Hollow: Tribute Collected）</h4>
+<p>事件名：<code>TributeCollected</code></p>
+<p>这里不言自明。不知为何队伍是以定点精度整数存储的， 所以要做那个除以 4096 的操作来换算。 我记得位置信息也在里面，但我没用到，所以忘了这是不是真的。</p>
+<p>内容：</p>
+<ul><li>team：<code>event.m_fixedData[0].m_value</code> - <strong>定点整数</strong>格式的队伍。换算后 1：蓝色，2：红色。</li></ul>
+<h4 id="巨龙镇龙骑士被激活dragon-shire-dragon-knight-activated">巨龙镇：龙骑士被激活（Dragon Shire: Dragon Knight Activated）</h4>
+<p>事件名：<code>DragonKnightActivated</code></p>
+<p>可以识别谁控制过龙骑士和恐魔， 但该信息并不存储在此事件中。参见关于<a href="#vehicles">判断载具控制权</a>的章节。</p>
+<p>内容：</p>
+<ul><li>队伍：<code>event.m_fixedData[0].m_value</code> - <strong>定点整数</strong>格式的队伍。换算后 1：蓝色，2：红色。</li></ul>
+<h4 id="恐魔园恐魔被激活garden-of-terror-garden-terror-activated">恐魔园：恐魔被激活（Garden of Terror: Garden Terror Activated）</h4>
+<p>事件名：<code>GardenTerrorActivated</code></p>
+<p>可以识别谁控制过龙骑士和恐魔， 但该信息并不存储在此事件中。参见关于<a href="#vehicles">判断载具控制权</a>的章节。</p>
+<ul><li>队伍：<code>event.m_fixedData[0].m_value</code> - <strong>定点整数</strong>格式的队伍。换算后 1：蓝色，2：红色。</li></ul>
+<h4 id="炼狱圣坛圣坛被占领infernal-shrines-shrine-captured">炼狱圣坛：圣坛被占领（Infernal Shrines: Shrine Captured）</h4>
+<p>事件名：<code>Infernal Shrine Captured</code></p>
+<p>内容：</p>
+<ul><li>获胜队伍：<code>event.m_intData[1].m_value</code>，1：蓝色，2：红色</li><li>获胜队伍得分：<code>event.m_intData[2].m_value</code></li><li>落败队伍得分：<code>event.m_intData[3].m_value</code></li></ul>
+<h4 id="炼狱圣坛惩罚者被击败infernal-shrines-punisher-defeated">炼狱圣坛：惩罚者被击败（Infernal Shrines: Punisher Defeated）</h4>
+<p>事件名：<code>Punisher Killed</code></p>
+<p>内容：</p>
+<ul><li>惩罚者所属队伍：<code>event.m_intData[1].m_value</code> - 1：蓝色，2：红色</li><li>惩罚者类型：<code>event.m_stringData[0].m_value</code> - 如果我没记错，是 <code>Arcane</code>、<code>Frozen</code>、<code>Mortar</code> 之一。</li><li>持续时间：<code>event.m_intData[2].m_value</code> - 惩罚者存活了多少秒。</li><li>攻城伤害：<code>event.m_fixedData[0].m_value</code> - 以定点整数格式表示的攻城伤害。这个值可疑，似乎一直偏低。</li><li>英雄伤害：<code>event.m_fixedData[1].m_value</code> - 以定点整数格式表示的对英雄伤害。这个同样可疑。</li></ul>
+<h4 id="蜘蛛女王的墓穴织网者生成tomb-of-the-spider-queen-webweaver-spawn">蜘蛛女王的墓穴：织网者生成（Tomb of the Spider Queen: Webweaver Spawn）</h4>
+<p>事件名：<code>SpidersSpawned</code></p>
+<p>内容：</p>
+<ul><li>队伍：<code>event.m_fixedData[0].m_value</code> - <strong>定点整数</strong>格式的队伍。换算后 1：蓝色，2：红色。</li><li>分数：<code>event.m_intData[1].m_value</code> - 本次生成所需的宝石数量。</li></ul>
+<h4 id="布莱克西斯禁区波次结束braxis-holdout-wave-complete">布莱克西斯禁区：波次结束（Braxis Holdout: Wave Complete）</h4>
+<p>事件名：<code>BraxisHoldoutMapEventComplete</code></p>
+<p>内容：</p>
+<ul><li>蓝色方进度：<code>event.m_fixedData[0].m_value</code></li><li>红色方进度：<code>event.m_fixedData[1].m_value</code></li></ul>
+<h3 id="tracker11">得分（Score） (NNet.Replay.Tracker.SScoreResultEvent), _eventid = 11</h3>
+<p>此事件包含对局结束时的统计数据（英雄伤害、经验贡献等）。</p>
+<p>内容：</p>
+<ul><li>得分数组：<code>event.m_instanceList</code> - 一个很长的数组，为每个独立的得分成分子项包含一个对象。
+每个得分数组对象包含以下元素<ul><li>字段名：<code>event.m_instanceList[].m_name</code> - 得分元素的 ID</li><li>字段值：<code>event.m_instanceList[].m_values</code> - 每个统计项的值对象组成的数组。
+此数组中的统计项按 Player Tracker ID 索引（即 TrackerID 1 的统计项位于索引 1）。
+用 <code>event.m_instanceList[].m_values[][0].m_value</code> 获取统计项的值。（<code>m_values[]</code> 的类型是
+内含一个对象的数组，因此多了一次 <code>[0]</code> 访问）。</li></ul></li></ul>
+<h4 id="有用的-score-id">有用的 Score ID</h4>
+<p>这是一个非穷尽的列表。有很多以 <code>Wins</code> 开头的事件 我跳过了，因为它似乎主要用于日常任务追踪。它们未列在 下表中。</p>
+<div class="table-scroll"><table><thead><tr><th>Score ID</th><th>格式化名称</th><th>备注</th></tr></thead><tbody><tr><td><code>Takedowns</code></td><td>参与击杀</td><td><code>SoloKill</code> + <code>Assists</code></td></tr><tr><td><code>Deaths</code></td><td>死亡</td><td></td></tr><tr><td><code>TownKills</code></td><td>城镇击杀（Town Kills）</td><td>不清楚 &quot;Town Kill&quot; 指什么</td></tr><tr><td><code>SoloKill</code></td><td>单人击杀（Solo Kills）</td><td>这是游戏内统计数据中 &quot;Kills&quot; 一栏显示的值。它并不是&quot;无他人助攻的击杀&quot;列表。</td></tr><tr><td><code>Assists</code></td><td>助攻</td><td></td></tr><tr><td><code>MetaExperience</code></td><td>团队经验</td><td>队伍总经验</td></tr><tr><td><code>Level</code></td><td>等级</td><td></td></tr><tr><td><code>TeamTakedowns</code></td><td>团队参与击杀</td><td>团队参与击杀总数</td></tr><tr><td><code>ExperienceContribution</code></td><td>经验贡献</td><td></td></tr><tr><td><code>Healing</code></td><td>治疗量</td><td>除非显示在计分板上，否则通常为 0。布雷泽（Blaze）是个例外。</td></tr><tr><td><code>SiegeDamage</code></td><td>攻城伤害</td><td></td></tr><tr><td><code>StructureDamage</code></td><td>建筑伤害</td><td>专门对建筑造成的伤害</td></tr><tr><td><code>MinionDamage</code></td><td>小兵伤害</td><td>对兵线小兵造成的伤害</td></tr><tr><td><code>HeroDamage</code></td><td>英雄伤害</td><td></td></tr><tr><td><code>MercCampCaptures</code></td><td>雇佣兵营地占领数</td><td></td></tr><tr><td><code>WatchTowerCaptures</code></td><td>瞭望塔占领数</td><td>那些&quot;眼睛&quot;</td></tr><tr><td><code>SelfHealing</code></td><td>自我治疗</td><td>这个有点奇怪，因为如果你对自己使用指向性治疗技能（比如玛法里奥的 Q），它不会被计入。</td></tr><tr><td><code>TimeSpentDead</code></td><td>死亡时间</td><td>以秒为单位</td></tr><tr><td><code>TimeCCdEnemyHeroes</code></td><td>控制时间</td><td>以秒为单位</td></tr><tr><td><code>CreepDamage</code></td><td>非兵线单位伤害（Creep Damage）</td><td>对雇佣兵营地/非兵线小兵造成的伤害</td></tr><tr><td><code>SummonDamage</code></td><td>召唤物伤害</td><td>我认为这是对召唤单位（比如阿努巴拉克的甲虫）造成的伤害，而不是召唤单位造成的伤害</td></tr><tr><td><code>Tier1Talent</code></td><td>1 级天赋</td><td>第 1 层内部天赋 ID（int）</td></tr><tr><td><code>Tier2Talent</code></td><td>4 级天赋</td><td>第 2 层内部天赋 ID（int）</td></tr><tr><td><code>Tier3Talent</code></td><td>7 级天赋</td><td>第 3 层内部天赋 ID（int）</td></tr><tr><td><code>Tier4Talent</code></td><td>终极天赋（Heroic Talent）</td><td>第 4 层内部天赋 ID（int）</td></tr><tr><td><code>Tier5Talent</code></td><td>13 级天赋</td><td>第 5 层内部天赋 ID（int）</td></tr><tr><td><code>Tier6Talent</code></td><td>16 级天赋</td><td>第 6 层内部天赋 ID（int）</td></tr><tr><td><code>Tier7Talent</code></td><td>风暴天赋（Storm Talent）</td><td>第 7 层内部天赋 ID（int）</td></tr><tr><td><code>DamageTaken</code></td><td>承受伤害</td><td>只有当暴雪决定把该英雄归类为坦克并存储该统计项时才非零。</td></tr><tr><td><code>Role</code></td><td>定位</td><td>定位统计项，目前似乎没被使用？</td></tr><tr><td><code>KilledTreasureGoblin</code></td><td>击杀宝藏哥布林</td><td>还记得宝藏哥布林活动吗</td></tr><tr><td><code>GameScore</code></td><td>游戏得分</td><td>我其实忘了这是什么</td></tr><tr><td><code>HighestKillStreak</code></td><td>最高连杀</td><td></td></tr><tr><td><code>TeamLevel</code></td><td>队伍等级</td><td>这应该与 Level 相同</td></tr><tr><td><code>ProtectionGivenToAllies</code></td><td>护盾量</td><td></td></tr><tr><td><code>TimeSilencingEnemyHeroes</code></td><td>沉默时间</td><td>以秒为单位</td></tr><tr><td><code>TimeRootingEnemyHeroes</code></td><td>定身时间</td><td>以秒为单位</td></tr><tr><td><code>TimeStunningEnemyHeroes</code></td><td>昏迷时间</td><td>以秒为单位</td></tr><tr><td><code>ClutchHealsPerformed</code></td><td>关键治疗</td><td></td></tr><tr><td><code>EscapesPerformed</code></td><td>逃生次数</td><td>不知道它怎么定义这个</td></tr><tr><td><code>VengeancesPerformed</code></td><td>复仇击杀</td><td></td></tr><tr><td><code>TeamfightEscapesPerformed</code></td><td>团战逃生次数</td><td></td></tr><tr><td><code>OutnumberedDeaths</code></td><td>以少打多时的死亡</td><td>就是那个&quot;你是不是经常被包夹然后死掉&quot;的统计项。</td></tr><tr><td><code>TeamfightHealingDone</code></td><td>团战治疗量</td><td></td></tr><tr><td><code>TeamfightDamageTaken</code></td><td>团战承受伤害</td><td>这个统计项的团战版本对所有人都会显示</td></tr><tr><td><code>TeamfightHeroDamage</code></td><td>团战英雄伤害</td><td></td></tr><tr><td><code>OnFireTimeOnFire</code></td><td>着火时间</td><td></td></tr><tr><td><code>LunarNewYearSuccesfulArtifactTurnIns</code></td><td>农历新年活动上交次数</td><td></td></tr><tr><td><code>TimeOnPoint</code></td><td>占点时间</td><td></td></tr><tr><td><code>TimeInTemple</code></td><td>神殿内时间</td><td></td></tr><tr><td><code>TimeOnPayload</code></td><td>运载目标上的时间</td><td></td></tr><tr><td><code>CageUnlocksInterrupted</code></td><td>打断牢笼解锁次数</td><td>奥特兰克山隘</td></tr></tbody></table></div>
+<h4 id="奖项awards">奖项（Awards）</h4>
+<p>奖项相关的布尔值（即以 <code>Boolean</code> 结尾的统计项）在玩家获得对应奖项时为 <code>true</code>， 否则为 <code>false</code>。在自定义游戏中，这些全部为 false。</p>
+<div class="table-scroll"><table><thead><tr><th>Score ID</th><th>说明</th><th>游戏内奖项名称</th></tr></thead><tbody><tr><td><code>EndOfMatchAwardMVPBoolean</code></td><td>MVP</td><td>MVP</td></tr><tr><td><code>EndOfMatchAwardHighestKillStreakBoolean</code></td><td>最高连杀奖</td><td>Dominator</td></tr><tr><td><code>EndOfMatchAwardMostVengeancesPerformedBoolean</code></td><td>复仇击杀奖</td><td>Avenger</td></tr><tr><td><code>EndOfMatchAwardMostDaredevilEscapesBoolean</code></td><td>最多次极限逃生奖</td><td>Daredevil</td></tr><tr><td><code>EndOfMatchAwardMostEscapesBoolean</code></td><td>逃生大师（Escape Artist）</td><td>Escape Artist</td></tr><tr><td><code>EndOfMatchAwardMostXPContributionBoolean</code></td><td>经验贡献奖</td><td>Experienced</td></tr><tr><td><code>EndOfMatchAwardMostHeroDamageDoneBoolean</code></td><td>最高英雄伤害奖</td><td>Painbringer</td></tr><tr><td><code>EndOfMatchAwardMostKillsBoolean</code></td><td>最多击杀奖</td><td>Finisher</td></tr><tr><td><code>EndOfMatchAwardHatTrickBoolean</code></td><td>帽子戏法（对局前 3 次击杀）</td><td>Hat Trick</td></tr><tr><td><code>EndOfMatchAwardClutchHealerBoolean</code></td><td>关键治疗者（Clutch Healer）</td><td>Clutch Healer</td></tr><tr><td><code>EndOfMatchAwardMostProtectionBoolean</code></td><td>最高护盾奖</td><td>Protector</td></tr><tr><td><code>EndOfMatchAward0DeathsBoolean</code></td><td>零死亡奖</td><td>Sole Survivor</td></tr><tr><td><code>EndOfMatchAwardMostSiegeDamageDoneBoolean</code></td><td>最高攻城伤害奖</td><td>Siege Master</td></tr><tr><td><code>EndOfMatchAwardMostDamageTakenBoolean</code></td><td>最高承受伤害奖</td><td>Bulwark</td></tr><tr><td><code>EndOfMatchAward0OutnumberedDeathsBoolean</code></td><td>无被包夹死亡奖</td><td>Team Player</td></tr><tr><td><code>EndOfMatchAwardMostHealingBoolean</code></td><td>最高治疗量奖</td><td>Main Healer</td></tr><tr><td><code>EndOfMatchAwardMostStunsBoolean</code></td><td>最多昏迷次数奖</td><td>Stunner</td></tr><tr><td><code>EndOfMatchAwardMostRootsBoolean</code></td><td>最多定身次数奖</td><td>Trapper</td></tr><tr><td><code>EndOfMatchAwardMostSilencesBoolean</code></td><td>最多沉默次数奖</td><td>Silencer</td></tr><tr><td><code>EndOfMatchAwardMostMercCampsCapturedBoolean</code></td><td>最多雇佣兵营地奖</td><td>Headhunter</td></tr><tr><td><code>EndOfMatchAwardMapSpecificBoolean</code></td><td>机制奖，目前似乎未被使用</td><td>Map Objective</td></tr><tr><td><code>EndOfMatchAwardMostDragonShrinesCapturedBoolean</code></td><td>最多巨龙镇圣坛占领奖</td><td>Shriner</td></tr><tr><td><code>EndOfMatchAwardMostCurseDamageDoneBoolean</code></td><td>最高诅咒伤害奖</td><td>Master of the Curse</td></tr><tr><td><code>EndOfMatchAwardMostCoinsPaidBoolean</code></td><td>最多上交金币奖</td><td>Moneybags</td></tr><tr><td><code>EndOfMatchAwardMostImmortalDamageBoolean</code></td><td>最高不朽者伤害奖</td><td>Immortal Slayer</td></tr><tr><td><code>EndOfMatchAwardMostDamageDoneToZergBoolean</code></td><td>对虫群造成的最高伤害奖</td><td>Zerg Crusher</td></tr><tr><td><code>EndOfMatchAwardMostDamageToPlantsBoolean</code></td><td>对植物造成的最高伤害奖</td><td>Garden Terror</td></tr><tr><td><code>EndOfMatchAwardMostDamageToMinionsBoolean</code></td><td>对圣坛小兵（炼狱圣坛）造成的最高伤害</td><td>Guardian Slayer</td></tr><tr><td><code>EndOfMatchAwardMostTimeInTempleBoolean</code></td><td>神殿内最长时间奖</td><td>Temple Master</td></tr><tr><td><code>EndOfMatchAwardMostGemsTurnedInBoolean</code></td><td>最多上交宝石奖</td><td>Jeweler</td></tr><tr><td><code>EndOfMatchAwardMostSkullsCollectedBoolean</code></td><td>最多收集颅骨奖</td><td>Skull Collector</td></tr><tr><td><code>EndOfMatchAwardMostAltarDamageDone</code></td><td>最高祭坛伤害奖（末日塔）</td><td>Cannoneer</td></tr><tr><td><code>EndOfMatchAwardMostNukeDamageDoneBoolean</code></td><td>最高核弹伤害奖</td><td>Da Bomb</td></tr><tr><td><code>EndOfMatchAwardMostTeamfightDamageTakenBoolean</code></td><td>最高团战承受伤害奖</td><td>Guardian</td></tr><tr><td><code>EndOfMatchAwardMostTeamfightHealingDoneBoolean</code></td><td>最高团战治疗量奖</td><td>Combat Medic</td></tr><tr><td><code>EndOfMatchAwardMostTeamfightHeroDamageDoneBoolean</code></td><td>最高团战英雄伤害奖</td><td>Scrapper</td></tr><tr><td><code>EndOfMatchAwardGivenToNonwinner</code></td><td>对局结束奖项颁发给非获胜方，内部使用</td><td></td></tr><tr><td><code>EndOfMatchAwardMostTimePushingBoolean</code></td><td>最长推线时间奖</td><td>Pusher</td></tr><tr><td><code>EndOfMatchAwardMostTimeOnPointBoolean</code></td><td>最长占点时间奖</td><td>Point Guard</td></tr><tr><td><code>EndOfMatchAwardMostInterruptedCageUnlocksBoolean</code></td><td>最多打断牢笼解锁</td><td></td></tr></tbody></table></div>
+<h3 id="tracker13">英雄禁用（Hero Banned） (NNet.Replay.Tracker.SHeroBannedEvent), _eventID = 13</h3>
+<p>我实际上没有使用此事件，因为直接从 <code>attributeevents</code> 数据中提取更简单， 它的位置是固定的。 但它确实存在。我忘了具体内容，不过英雄名称的格式不太好用。它似乎是 内部英雄名称，除非你想手动构建那张索引表，否则它并不是 能轻易转换成实际英雄名的东西。</p>
+<h3 id="tracker14">英雄选择（Hero Picked） (NNet.Replay.Tracker.SHeroPickedEvent), _eventID = 14</h3>
+<p>表示某个玩家选择了某个英雄。这些事件会按选人顺序排列，所以你在 <code>trackerevents</code> 中 看到的第一个就是第一个选人。我只用此事件来确定选人顺序。</p>
+<p>内容：</p>
+<ul><li>控制玩家 ID：<code>event.m_controllingPlayer</code> - 注意这是<strong>唯一</strong>一个<strong>不是</strong> tracker ID 的 ID！
+它是玩家一节中描述的 Working Set Slot ID。</li><li>英雄名：<code>event.m_hero</code> - 内部英雄名，如果不手动构建那张表，就很难映射回
+英雄。我没有用它，而是从 <code>attributeevents</code> 数据中获取英雄属性名，再通过
+<a href="https://github.com/heroespatchnotes/heroes-talents">heroes-talents</a> 仓库的数据映射回显示的英雄名。</li></ul>
+<h2 id="message-事件">Message 事件</h2>
+<p>这些包括通过游戏界面发送的标记（ping）和文本消息。 队伍聊天会被记录（所以是的，你无法在回放中看到另一支队伍的聊天）。 如果你当时在队伍中，队伍聊天（party chat）不会被包含在内。</p>
+<p>通用内容：</p>
+<div class="codeblock"><span class="code-lang">text</span><pre><code>{
+  _eventid: [int],
+  _event: [string],
+  _gameloop: [int],
+  _userid: {
+    m_userId: [int]
+  }
+}</code></pre></div>
+<p>所有 message 事件都有上述内容。用户 ID 就是玩家一节中描述的 Lobby ID。 <code>_eventid</code> 会是下列值之一，用于标识事件是哪种消息。<code>_event</code> 包含 该事件的字符串表示。</p>
+<div class="table-scroll"><table><thead><tr><th><code>_eventid</code></th><th>名称</th><th>备注</th></tr></thead><tbody><tr><td>0</td><td><a href="#chat">聊天</a></td><td>聊天消息</td></tr><tr><td>1</td><td><a href="#ping">标记</a></td><td>标记（Ping）</td></tr><tr><td>2</td><td>Loading Progress</td><td>你大概可以用它来找出谁加载最慢。</td></tr><tr><td>3</td><td>Server Ping</td><td>不太确定这到底是做什么的。</td></tr><tr><td>4</td><td>Reconnect Notify</td><td>可用于判断谁掉线了</td></tr><tr><td>5</td><td><a href="#playerAnnounce">玩家播报</a></td><td>一种播报类标记（生命值、法力值等）</td></tr></tbody></table></div>
+<h3 id="chat">聊天（Chat）, _eventid = 0</h3>
+<p>发送到游戏内某个频道的文本消息。</p>
+<p>内容：</p>
+<ul><li>消息内容：<code>m_string</code></li><li>消息范围：<code>m_recipient</code> - 整数。相关取值为 0（所有人）、1（盟友/队伍）、4（观战者）</li></ul>
+<h3 id="ping">标记（Ping）, _eventid = 1</h3>
+<p>地图上的标记。</p>
+<p>内容：</p>
+<ul><li>位置：<code>m_point</code> - 包含 <code>x</code> 和 <code>y</code> 字段，似乎是定点整数格式</li><li>消息范围：<code>m_recipient</code> - 整数。相关取值为 0（所有人）、1（盟友/队伍）、4（观战者）</li></ul>
+<h3 id="playerAnnounce">玩家播报（Player Announce）, _eventid = 5</h3>
+<p>玩家的播报（生命值、法力值等）</p>
+<p>内容：</p>
+<ul><li>类型：<code>m_announcement</code> - 播报类型。一个包含播报类型与目标的对象。
+这方面我没有深入探索太多。该字段的已知取值详见下表。</li><li>链接：<code>m_announceLink</code> - 不确定这个字段是什么。</li><li>单位 Tag？：<code>m_unitTag</code> 和 <code>m_otherUnitTag</code> - 似乎也是某种定点整数格式。据推测
+与 tracker 事件中的 unit tag 对应，但尚未验证。</li></ul>
+<h4 id="播报类型announcement-types">播报类型（Announcement Types）</h4>
+<p>键是对象的字符串键。</p>
+<div class="table-scroll"><table><thead><tr><th>键</th><th>值</th><th>备注</th></tr></thead><tbody><tr><td><code>&quot;None&quot;</code></td><td></td><td>不太确定这是做什么的</td></tr><tr><td><code>&quot;Ability&quot;</code></td><td>?</td><td>这表示所选技能的冷却时间。我认为内容是技能 ID，但最近没有查证</td></tr><tr><td><code>&quot;Behavior&quot;</code></td><td>?</td><td>未知</td></tr><tr><td><code>&quot;Vitals&quot;</code></td><td>整数</td><td>0 = 生命值，2 = 法力值，1 = ？？？</td></tr></tbody></table></div>
+<h2 id="game-事件">Game 事件</h2>
+<p>对局中所有玩家执行的每一个操作。这些操作的结果，只有用与回放版本相同的游戏客户端 运行游戏才能完全解析出来（这也是为什么查看旧回放时，风暴英雄会下载所需文件并启动另一个客户端）。</p>
+<p>我目前只用它来检测 b-step、嘲讽（taunt）和跳舞（dance）。 游戏事件 ID 可能随版本变化，所以以下内容是以我所知为准。 用玩家的 Lobby ID 把 <code>event._userid.m_userId</code> 解析为具体玩家。</p>
+<p>通用元素：</p>
+<div class="codeblock"><span class="code-lang">text</span><pre><code>{
+  _userid: [Player Lobby ID (int)],
+  _eventid: int,
+}</code></pre></div>
+<p>这里面还有更多事件，但它们大多非常隐晦。你可以随意解压这些事件并手动查看， 但请注意那将是一个约 100MB 的 json 文件。</p>
+<h3 id="玩家后撤b">玩家后撤（b）</h3>
+<p>b-step 只是一连串重复的 b 指令。我的解析器会跟踪这些事件，只要按键足够快 （在 16 帧之内），它就把这一连串按键标记为一次 b-step。 <code>m_abil</code> 可能为 null，访问前请先检查。</p>
+<div class="table-scroll"><table><thead><tr><th><code>_eventid</code></th><th><code>m_abil.m_abilLink</code></th><th>适用版本</th></tr></thead><tbody><tr><td>27</td><td>200</td><td>&lt;61872，这是我第一次注意到它出问题的版本，所以这个区间不太确定</td></tr><tr><td>27</td><td>119</td><td>&gt;= 61872，我猜；如果不是这个版本号，那也肯定 &gt;= 63070、&lt; 68740</td></tr><tr><td>27</td><td>116</td><td>&gt;= 68740，&lt; 70682</td></tr><tr><td>27</td><td>112</td><td>&gt;= 70682，&lt; 77525</td></tr><tr><td>27</td><td>114</td><td>当前</td></tr></tbody></table></div>
+<h3 id="玩家嘲讽">玩家嘲讽</h3>
+<p><code>m_abil</code> 可能为 null，访问前请先检查。</p>
+<div class="table-scroll"><table><thead><tr><th><code>_eventid</code></th><th><code>m_abil.m_abilLink</code></th><th><code>m_abilCmdIndex</code></th><th>适用版本</th></tr></thead><tbody><tr><td>27</td><td>19</td><td>4</td><td>&lt; 68740</td></tr><tr><td>27</td><td>22</td><td>4</td><td>当前</td></tr></tbody></table></div>
+<h3 id="玩家跳舞">玩家跳舞</h3>
+<p><code>m_abil</code> 可能为 null，访问前请先检查。 我怀疑 <code>m_abilCmdIndex</code> 与表情轮盘有关，索引 1-2 可能对应 喷漆和语音台词。这尚未确认，而且也没必要，因为这些事件都存储在 tracker 事件中。</p>
+<div class="table-scroll"><table><thead><tr><th><code>_eventid</code></th><th><code>m_abil.m_abilLink</code></th><th><code>m_abilCmdIndex</code></th><th>适用版本</th></tr></thead><tbody><tr><td>27</td><td>19</td><td>3</td><td>&lt; 68740</td></tr><tr><td>27</td><td>22</td><td>3</td><td>当前</td></tr></tbody></table></div>
+<h2 id="地图机制的特殊情况">地图机制的特殊情况</h2>
+<p>有时 tracker 里没有数据，但其他地方有。</p>
+<h3 id="braxisWaveDetection">布莱克西斯禁区（Braxis Holdout）</h3>
+<p>暴雪在回放文件的任何位置都没有告诉我们虫群波次的实际强度。 但根据波次中的单位，我们可以同时确定哪一方获胜（100%）以及波次的 实际百分比。存在一些临界点，那里差一两个百分点并不影响结果，因为并不会因此额外生成一个新单位。 各单位对应的波次百分比数值取自 <a href="https://heroesofthestorm.gamepedia.com/Zerg_Wave">Heroes of the Storm Gamepedia Wiki</a>。</p>
+<h4 id="判断圣坛何时激活">判断圣坛何时激活</h4>
+<p>游戏开始后，一旦有布莱克西斯专属单位出现在 <code>UnitBorn</code> 中，圣坛就处于激活状态。通常这 应该是双方各有两个雷兽单位。敏锐的游戏观察者会注意到，这是因为在圣坛阶段雷兽被实体关在笼子里。我们稍后还会回到这些单位。当第一波生成的 所有单位都死亡后，这一过程可以重复进行。</p>
+<h4 id="判断波次强度">判断波次强度</h4>
+<p>当圣坛激活时， 跟踪布莱克西斯禁区单位类型的 <code>UnitBorn</code> 事件（列在 <code>UnitBorn</code> 下的表格中）。 控制玩家应当是 11（蓝色）或 12（红色）。这是该队伍的 AI 玩家。 在圣坛激活期间的任意时刻，各队伍的波次强度按以下伪代码计算：</p>
+<div class="codeblock"><span class="code-lang">javascript</span><pre><code>function braxisWaveStrength(units) {
+  score = 0.1 * types[ReplayTypes.BraxisUnitType.ZergBaneling];
+  score = Math.max(
+    score,
+    0.25 * (types[ReplayTypes.BraxisUnitType.ZergHydralisk] - 2)
+  );
+  score = Math.max(
+    score,
+    0.35 * (types[ReplayTypes.BraxisUnitType.ZergGuardian] - 1)
+  );
+}</code></pre></div>
+<p>参考实现见解析器中的 <a href="https://github.com/ebshimizu/stats-of-the-storm/blob/master/parser/parser.js#L1565">braxisWaveStrength 函数</a>。 严格来说雷兽各值 50%，但双方在圣坛阶段的各个时刻都各有一对雷兽， 所以它们对判断波次强度没有用处。</p>
+<h4 id="判断波次开始">判断波次开始</h4>
+<p>我找到的最可靠的判断虫群波次开始的方式，是观察某一方的雷兽何时 死亡。当波次开始时雷兽被击杀，<code>UnitDied</code> 事件会有一个非常特定的格式。 如果雷兽被击杀，且 <code>m_killerPlayerId = null</code>，那么控制该雷兽的队伍 就输掉了这一波。一只或两只雷兽可能都被击杀，但每方绝不会出现两只以上的雷兽， 因为那将是 100-100 的波次。一旦此事件发生，波次就开始了。当双方所有虫群单位 都死亡时，波次结束。此时你可以通过监控虫群单位的 生成情况，重新开始观察新的圣坛阶段。</p>
+<h3 id="warheadNukes">弹头枢纽站（Warhead Junction）</h3>
+<p>感谢 <a href="https://github.com/barrett777/Heroes.ReplayParser/blob/1c7815245c9e7691ed30ef8f15d856e803f2788c/Heroes.ReplayParser/Statistics.cs#L100">barret777</a> 弄明白了这一点。</p>
+<p>我们可以通过追踪某个单位的存活时长，来区分核弹投放成功还是失败。 当核弹即将落下时，<code>NukeTargetMinimapIconUnit</code> 会被生成，并在 <code>UnitBorn</code> 中记录。如果该单位存活 超过 1.5 秒，则投放成功。否则，投放被打断。该单位的生成位置 指示了地图上核弹落点位置。</p>
+<h3 id="volskayaTriglav">沃斯卡娅铸造厂（Volskaya Foundry）</h3>
+<p>当特里格拉夫保护者单位生成时，机制就完成了。该单位的 类型为 <code>VolskayaVehicle</code>，当它死亡后，下一个机制就可以生成。</p>
+<p>追踪谁在这台载具里有点困难。当有人进入/离开载具时，会触发 <code>UnitOwnerChange</code> 事件。由于它有两个部分（严格说是两个单位）， 且玩家可以离开载具，你必须识别哪个单位是驾驶员、哪个是炮手， 并追踪这些数据。我没有追踪这个，因为数据量很大且用途存疑。</p>
+<h3 id="vehicles">判断载具控制权</h3>
+<p>当单人载具生成时，可以通过观察载具生成后的 <code>UnitOwnerChange</code> 事件来判断控制权。 该事件的玩家 ID 就是驾驶该载具的玩家的 Tracker Player ID。</p>
+<h3 id="mines">鬼矿的魔像生成</h3>
+<p>我没能找到这些的颅骨数量数据，但当 <code>UnderworldSummonedBoss</code> 单位生成时， 魔像阶段就开始了。双方各会生成一个，可通过 ID 11 和 12 识别。</p>
+<h3 id="beacon">圣坛控制（巨龙镇、布莱克西斯禁区）</h3>
+<p>在游戏开始时记录圣坛单位的 tag 与 recycle tag，然后在整场游戏中跟踪 <code>UnitOwnerChange</code> 事件。 当不属于任何一方时，ID 可能为 0。如果你用 0 表示蓝色方、用 1 表示红色方， 那么就需要第三个值来表示此事件中的&quot;无队伍&quot;状态。</p>
+        <nav class="pager" aria-label="文档翻页"><a class="pager-link prev" href="stat-defs.html"><span class="pager-label">← 上一篇</span><span class="pager-title">统计项定义</span></a><span class="pager-link next empty"></span></nav>
+        <footer class="doc-foot">
+          <span>源文件 <code>docs/zh-CN/hots-replay-data.md</code></span>
+          <span>运行 <code>node scripts/build-docs.js</code></span>
+        </footer>
+      </article>
+      <nav class="toc"><div class="toc-title">本页目录</div><ul class="toc-list"><li><a href="#通用元素">通用元素</a></li><li><a href="#对局基础信息">对局基础信息</a></li><li><a href="#玩家">玩家</a></li><li><a href="#选人draft">选人（Draft）</a></li><li><a href="#tracker-事件">Tracker 事件</a></li><li><a href="#message-事件">Message 事件</a></li><li><a href="#game-事件">Game 事件</a></li><li><a href="#地图机制的特殊情况">地图机制的特殊情况</a></li></ul></nav>
+    </div>
+  </div>
+</div>
+<div class="gs" id="global-search" hidden>
+  <div class="gs-backdrop" data-search-close></div>
+  <div class="gs-dialog" role="dialog" aria-modal="true" aria-label="全局搜索">
+    <div class="gs-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input class="gs-input" type="search" autocomplete="off" spellcheck="false" placeholder="搜索标题、章节与正文…" aria-label="搜索标题、章节与正文…">
+      <button class="gs-close" type="button" data-search-close aria-label="关闭">Esc</button>
+    </div>
+    <div class="gs-filters">
+      <button class="gs-chip is-on" type="button" data-scope="current">中文文档</button>
+      <button class="gs-chip" type="button" data-scope="all">中英双语</button>
+      <span class="gs-count"></span>
+    </div>
+    <div class="gs-results" role="listbox"></div>
+    <div class="gs-foot"><span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span></div>
+  </div>
+</div>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/doc.js"></script>
+</body>
+</html>

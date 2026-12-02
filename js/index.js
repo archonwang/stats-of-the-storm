@@ -96,10 +96,166 @@ $.fn.datepicker.setDefaults({
   autoHide: true,
 });
 
+// 中文界面：第三方组件（DataTables / Semantic UI / datepicker / Chart.js）内置文案
+I18n.applyTableDefaults();
+I18n.applySemanticDefaults();
+I18n.applyDatepickerDefaults();
+I18n.registerChartPlugin();
+
 var DB;
 var dbVersions;
 var sections = {};
 var prevSections = [];
+
+// ---- 数据汇总缓存层 ----
+// 对 DB 查询 + summarize 结果做内存缓存，避免切换视图/筛选时重复查询与重复汇总。
+// 缓存键由筛选条件序列化结果 + 当前 collection 组成；collection 切换或数据导入时统一失效。
+const summaryCache = {
+  match: {},
+  hero: {},
+  player: {},
+  map: {},
+};
+
+function summaryCacheKey(filter) {
+  const collection = (DB && DB.getCollection && DB.getCollection()) || 'all';
+  // 使用稳定序列化：对键排序，避免相同筛选条件因键序不同产生不同 key
+  return stableStringify(filter) + '|' + collection;
+}
+
+function stableStringify(obj) {
+  if (obj === null || typeof obj !== 'object') return JSON.stringify(obj);
+  if (Array.isArray(obj)) return '[' + obj.map(stableStringify).join(',') + ']';
+  const keys = Object.keys(obj).sort();
+  return (
+    '{' +
+    keys
+      .map(function (k) {
+        return JSON.stringify(k) + ':' + stableStringify(obj[k]);
+      })
+      .join(',') +
+    '}'
+  );
+}
+
+function clearSummaryCache() {
+  summaryCache.match = {};
+  summaryCache.hero = {};
+  summaryCache.player = {};
+  summaryCache.map = {};
+}
+
+// 带缓存的 match 汇总
+function getCachedMatchSummary(filter, callback) {
+  const key = summaryCacheKey(filter);
+  if (summaryCache.match[key] !== undefined) {
+    callback(null, summaryCache.match[key]);
+    return;
+  }
+  DB.getMatches(filter, function (err, docs) {
+    if (err) {
+      callback(err, null);
+      return;
+    }
+    const result = summarizeMatchData(docs, Heroes);
+    summaryCache.match[key] = result;
+    callback(null, result);
+  });
+}
+
+// 带缓存的 hero 汇总（同时缓存由同一批 docs 计算出的 player 汇总，无别名映射版本）
+// 额外缓存原始 docs，供 talents 等需要原始数据的渲染逻辑使用，避免二次查询
+function getCachedHeroSummary(filter, callback) {
+  const key = summaryCacheKey(filter);
+  if (summaryCache.hero[key] !== undefined) {
+    const entry = summaryCache.hero[key];
+    callback(null, entry.hero, entry.player, entry.docs);
+    return;
+  }
+  DB.getHeroData(filter, function (err, docs) {
+    if (err) {
+      callback(err, null, null, null);
+      return;
+    }
+    const heroSummary = summarizeHeroData(docs);
+    const playerSummary = summarizePlayerData(docs);
+    summaryCache.hero[key] = { hero: heroSummary, player: playerSummary, docs: docs };
+    callback(null, heroSummary, playerSummary, docs);
+  });
+}
+
+// 带缓存的 player 汇总（player 汇总依赖 aliases 映射，单独处理）
+function getCachedPlayerSummary(filter, aliasMap, callback) {
+  // aliasMap 会随别名修改变化，不纳入缓存键（别名变更时会触发 clearSummaryCache）
+  const key = summaryCacheKey(filter);
+  if (summaryCache.player[key] !== undefined) {
+    callback(null, summaryCache.player[key]);
+    return;
+  }
+  DB.getHeroData(filter, function (err, docs) {
+    if (err) {
+      callback(err, null);
+      return;
+    }
+    const result = summarizePlayerData(docs, aliasMap);
+    summaryCache.player[key] = result;
+    callback(null, result);
+  });
+}
+
+// 带缓存的 map 汇总
+function getCachedMapSummary(filter, callback) {
+  const key = summaryCacheKey(filter);
+  if (summaryCache.map[key] !== undefined) {
+    callback(null, summaryCache.map[key]);
+    return;
+  }
+  DB.getMatches(filter, function (err, docs) {
+    if (err) {
+      callback(err, null);
+      return;
+    }
+    const result = summarizeMapData(docs);
+    summaryCache.map[key] = result;
+    callback(null, result);
+  });
+}
+
+// team 汇总缓存（key: teamID|filterSignature|collection）
+const teamCache = {};
+function getCachedTeamData(teamID, filter, callback) {
+  const key = teamID + '|' + summaryCacheKey(filter);
+  if (teamCache[key] !== undefined) {
+    const entry = teamCache[key];
+    callback(entry.team, entry.matches, entry.heroData);
+    return;
+  }
+  DB.getTeamData(teamID, filter, function (team, matches, heroData) {
+    teamCache[key] = { team, matches, heroData };
+    callback(team, matches, heroData);
+  });
+}
+
+function clearTeamCache() {
+  for (let k in teamCache) delete teamCache[k];
+}
+
+// 暴露给页面脚本使用
+window.summaryCacheKey = summaryCacheKey;
+window.getCachedMatchSummary = getCachedMatchSummary;
+window.getCachedHeroSummary = getCachedHeroSummary;
+window.getCachedPlayerSummary = getCachedPlayerSummary;
+window.getCachedMapSummary = getCachedMapSummary;
+window.getCachedTeamData = getCachedTeamData;
+window.clearSummaryCache = function () {
+  clearSummaryCache();
+  clearTeamCache();
+  // 允许页面注册的缓存清理钩子（如 team-ranking）
+  if (typeof window.onSummaryCacheCleared === 'function') {
+    window.onSummaryCacheCleared();
+  }
+};
+window.clearTeamCache = clearTeamCache;
 
 $(document).ready(initApp);
 var bgWindow;
@@ -165,27 +321,24 @@ function resumeInitApp() {
   initGlobalUIHandlers();
 
   setLoadMessage('Retrieving versions');
-  DB.getVersions(function (versions) {
+  // 启动优化：单次扫描同时获取版本号与 tags（原先 getVersions + getTags 串行各扫描一次全库）
+  DB.getVersionsAndTags(function (versions, tags) {
     dbVersions = versions;
-    setLoadMessage('Retrieving tags');
-    DB.getTags(function (tags) {
-      // sections
-      setLoadMessage('Loading Sections');
-      loadSections(tags);
-      $('.app-version-number').text(app.getVersion());
+    setLoadMessage('Loading Sections');
+    loadSections(tags);
+    $('.app-version-number').text(app.getVersion());
 
-      // populate some menus
-      setLoadMessage('Populating Menus');
-      globalDBUpdate();
+    // populate some menus
+    setLoadMessage('Populating Menus');
+    globalDBUpdate();
 
-      $('.player-menu input.search').keyup(function (e) {
-        if (e.which === 38 || e.which === 40 || e.which === 13) return;
+    $('.player-menu input.search').keyup(function (e) {
+      if (e.which === 38 || e.which === 40 || e.which === 13) return;
 
-        updatePlayerMenuOptions(this, $(this).val());
-      });
-
-      removeLoader();
+      updatePlayerMenuOptions(this, $(this).val());
     });
+
+    removeLoader();
   });
 }
 
@@ -229,7 +382,7 @@ function loadDatabaseComplete(err) {
   }
 
   // check database version
-  migrateDatabase(DB, resumeInitApp);
+  migrateDatabase(DB, Heroes, resumeInitApp);
 }
 
 function initGlobalUIHandlers() {
@@ -238,11 +391,23 @@ function initGlobalUIHandlers() {
 
   $('#main-menu a.item').each(function (idx, elem) {
     let sectionName = $(elem).attr('section-name');
+    // 无 section-name 的菜单项（如“文档”）由各自模块处理点击
+    if (!sectionName) return;
     $(elem).click(function () {
       changeSection(sectionName);
       $('#main-menu').sidebar('hide');
     });
   });
+
+  // 主菜单语言切换：默认显示当前语言
+  const languageLabels = { 'zh-CN': '中文', en: 'English' };
+  $('#main-menu-language-dropdown').dropdown({
+    action: 'activate',
+    onChange: function (value) {
+      if (value && value !== I18n.language) I18n.setLanguage(value);
+    },
+  });
+  $('#main-menu-language-dropdown .text').text(languageLabels[I18n.language]);
 
   $('#section-menu-back-button').click(function () {
     changeSection(prevSections.pop(), false, 'pop');
@@ -278,45 +443,28 @@ function initGlobalUIHandlers() {
 }
 
 function loadSections(tags) {
-  // settings
+  // 懒初始化：仅追加模板（触发页面脚本加载，定义 init 函数），
+  // 但只立即初始化默认页（matches），其余页面在首次切换到时再初始化。
+  // append templates (loads page scripts which define their init functions globally)
   $('#main-content').append(getTemplate('settings', '#settings-page'));
-  initSettingsPage();
-
   $('#main-content').append(getTemplate('matches', '#matches-page'));
-  initMatchesPage(tags);
-
   $('#main-content').append(getTemplate('match-detail', '#match-detail-page'));
-  initMatchDetailPage();
-
   $('#main-content').append(getTemplate('player', '#player-page'));
-  initPlayerPage(tags);
-
   $('#main-content').append(getTemplate('hero-collection', '#hero-collection-page'));
-  initHeroCollectionPage(tags);
-
   $('#main-content').append(getTemplate('player-ranking', '#player-ranking-page'));
-  initPlayerRankingPage(tags);
-
   $('#main-content').append(getTemplate('teams', '#teams-page'));
-  initTeamsPage(tags);
-
   $('#main-content').append(getTemplate('team-ranking', '#team-ranking-page'));
-  initTeamRankingPage(tags);
-
   $('#main-content').append(getTemplate('about', '#about-page'));
-
   $('#main-content').append(getTemplate('trends', '#hero-trends-page'));
-  initTrendsPage(tags);
-
   $('#main-content').append(getTemplate('maps', '#maps-page'));
-  initMapsPage(tags);
 
-  // register sections
+  // register sections with lazy init functions
   sections.settings = {
     id: '#settings-page-content',
     title: 'App Settings',
     showBack: false,
     onShow: showSettingsPage,
+    init: function () { initSettingsPage(); },
   };
   sections.matches = {
     id: '#matches-page-content',
@@ -324,12 +472,14 @@ function loadSections(tags) {
     showBack: false,
     reset: resetMatchesPage,
     onShow: showMatchesPage,
+    init: function () { initMatchesPage(tags); },
   };
   sections['match-detail'] = {
     id: '#match-detail-page-content',
     title: 'Match Details',
     showBack: true,
     onShow: matchDetailsShowSection,
+    init: function () { initMatchDetailPage(); },
   };
   sections.player = {
     id: '#player-page-content',
@@ -337,6 +487,7 @@ function loadSections(tags) {
     showBack: false,
     onShow: showPlayerPage,
     reset: resetPlayerPage,
+    init: function () { initPlayerPage(tags); },
   };
   sections['hero-collection'] = {
     id: '#hero-collection-page-content',
@@ -344,6 +495,7 @@ function loadSections(tags) {
     showBack: false,
     reset: resetHeroCollection,
     onShow: heroCollectionShowSection,
+    init: function () { initHeroCollectionPage(tags); },
   };
   sections['player-ranking'] = {
     id: '#player-ranking-page-content',
@@ -351,6 +503,7 @@ function loadSections(tags) {
     showBack: false,
     reset: resetPlayerRankingPage,
     onShow: playerRankingShowSection,
+    init: function () { initPlayerRankingPage(tags); },
   };
   sections.teams = {
     id: '#teams-page-content',
@@ -358,6 +511,7 @@ function loadSections(tags) {
     showBack: false,
     reset: resetTeamsPage,
     onShow: teamShowSection,
+    init: function () { initTeamsPage(tags); },
   };
   sections['team-ranking'] = {
     id: '#team-ranking-page-content',
@@ -365,6 +519,7 @@ function loadSections(tags) {
     reset: resetTeamRankingPage,
     onShow: showTeamRankingSection,
     showBack: false,
+    init: function () { initTeamRankingPage(tags); },
   };
   sections.about = { id: '#about-page-content', title: 'About', showBack: false };
   sections.trends = {
@@ -372,18 +527,31 @@ function loadSections(tags) {
     title: 'Hero Trends',
     showBack: false,
     onShow: showTrendsSection,
+    init: function () { initTrendsPage(tags); },
   };
-  sections.maps = { id: '#maps-page-content', title: 'Battlegrounds', showBack: false, onShow: onShowMapsPage };
+  sections.maps = {
+    id: '#maps-page-content',
+    title: 'Battlegrounds',
+    showBack: false,
+    onShow: onShowMapsPage,
+    init: function () { initMapsPage(tags); },
+  };
 
-  // Matches should be the default view of the app.
-  // this can be changed for development to test specific pages of course.
-  // this is the dev setting.
-  //changeSection('hero-collection');
+  // initialize default section (matches) immediately
+  initSection('matches');
 
   $('#about-tab-menu .item').tab();
 
   // this is the release default
   changeSection('matches');
+}
+
+// 懒初始化指定 section（幂等）
+function initSection(name) {
+  const s = sections[name];
+  if (!s || s.initialized) return;
+  if (s.init) s.init();
+  s.initialized = true;
 }
 
 const getHandlebars = require('./js/util/handlebars');
@@ -410,6 +578,9 @@ function createBGWindow() {
 }
 
 function changeSection(to, overrideBack, action) {
+  // 懒初始化：首次切换到某页时才执行其 init
+  initSection(to);
+
   // if it's already being shown, do nothing
   if (!$(sections[to].id).hasClass('hidden')) return;
 
@@ -698,17 +869,20 @@ function setAppCollection(value, text, $elem) {
     $('#collection-switch-menu .collection-name').text(text);
     DB.setCollection(value);
   }
+  clearSummaryCache();
   resetAllSections();
 }
 
 function resetAllSections() {
   // this should be called after a database reload
   // sections will register a reset function (if any) that will be called here
+  clearSummaryCache();
   updateCollectionMenu();
   populateTeamMenu($('.team-menu'));
 
   for (s in sections) {
-    if (sections[s].reset) {
+    // 仅重置已初始化的 section，避免对未初始化页面调用 reset
+    if (sections[s].initialized && sections[s].reset) {
       sections[s].reset();
     }
   }

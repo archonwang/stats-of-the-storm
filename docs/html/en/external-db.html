@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>External Databases · Stats of the Storm Docs</title>
+<meta name="description" content="Load shared databases and cache comparison baselines.">
+<link rel="stylesheet" href="../assets/doc.css">
+<script>(function(){try{var s=localStorage.getItem("sots-docs-theme");var d=s?s==="dark":window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="../en/index.html">
+      <span class="brand-mark">S</span>
+      <span class="brand-text">
+        <span class="brand-name">Stats of the Storm</span>
+        <span class="brand-sub">Documentation</span>
+      </span>
+    </a>
+    <div class="side-tools">
+      <button class="side-search-trigger" type="button" data-search-open aria-label="Search docs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search docs…</span><kbd>Ctrl K</kbd></button>
+    </div>
+    <nav class="side-nav"><div class="nav-group"><div class="nav-group-title">Getting Started</div><a class="nav-link" href="readme.html">Project Overview</a><a class="nav-link" href="overview.html">Documentation Index</a></div><div class="nav-group"><div class="nav-group-title">Guides</div><a class="nav-link" href="parser.html">Replay Parser</a><a class="nav-link" href="collections.html">Collections</a><a class="nav-link" href="teams.html">Teams</a><a class="nav-link" href="filters.html">Filters</a><a class="nav-link" href="alias.html">Aliases</a><a class="nav-link active" href="external-db.html">External Databases</a><a class="nav-link" href="uninstall.html">Uninstalling</a></div><div class="nav-group"><div class="nav-group-title">Reference</div><a class="nav-link" href="stat-defs.html">Stat Definitions</a><a class="nav-link" href="replay-data.html">Replay Data Reference</a></div></nav>
+    <div class="side-foot">
+      <div>v3.0.0 · Markdown</div>
+      <div><a href="https://github.com/ebshimizu/stats-of-the-storm">GitHub</a></div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="crumbs">
+        <a href="../en/index.html">Docs Home</a><span class="sep">/</span>Guides<span class="sep">/</span><strong>External Databases</strong>
+      </div>
+      <button class="icon-button" type="button" data-search-open aria-label="Global search" title="Global search (Ctrl+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode"><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></button>
+      <div class="lang-switch"><a href="../zh/external-db.html">中文</a><span class="on">English</span></div>
+    </header>
+    <div class="content-wrap">
+      <article class="article">
+        <div class="doc-meta">
+          <span class="chip">English</span>
+          <span class="chip muted">Guides</span>
+        </div>
+<h1 id="using-external-databases">Using External Databases</h1><details class="toc-inline"><summary>On this page</summary><ul class="toc-list"><li><a href="#loading-comparison-databases">Loading Comparison Databases</a></li></ul></details>
+<p>By default, Stats of the Storm creates a set of database files in the <code>/Users/[USERNAME]/%APPDATA%/Roaming/stats-of-the-storm</code> folder. You can change the database location in the Settings panel.</p>
+<p><img src="https://ebshimizu.github.io/stats-of-the-storm/images/external-db.png" alt="Database Loction"></p>
+<p>As of version 2.0, four database folders are needed by Stats of the Storm. Each folder should have:</p>
+<ul><li>hero.ldb</li><li>matches.ldb</li><li>players.ldb</li><li>settings.ldb</li></ul>
+<p>If you're missing one of these folders, you should create a new database and re-import the files, as Stats of the Storm is unable to recover missing data from a corrupted database.</p>
+<p>If you select a folder that already has these four existing database folders, Stats of the Storm will load the data from that database instead of creating a new one in that folder.</p>
+<p>Try it out! Below are some databases created for Stats of the Storm.</p>
+<ul><li><a href="https://www.dropbox.com/s/sn7hgclon2v959e/hl-na-season1.zip?dl=0">Heroes Lounge Season 1</a> - Heroes Lounge is an EU/NA community league. Find out more at their website: <a href="https://heroeslounge.gg/">Heroes Lounge</a></li><li><a href="https://www.dropbox.com/s/4namw8915vl4mfi/NGS_s5.zip?dl=0">NGS Season 5</a> - The Nexus Gaming Series is a NA community
+league. Find out more at their website: <a href="https://nexusgamingseries.com">Nexus Gaming Series</a>.</li><li><a href="https://www.dropbox.com/s/1gyhc89lafrfzbl/NGS_s4.zip?dl=0">NGS Season 4</a></li><li><a href="https://www.dropbox.com/s/302ll6d7l4lqpti/NGS_Season3.zip?dl=0">NGS Season 3</a></li><li><a href="https://www.dropbox.com/s/6oib7or3n6oknev/HGC_2018.zip?dl=0">2018 HGC Phase 1</a> - Includes all regions, regular season play games, and tournament games. Updated as replays become available.</li><li><a href="https://www.dropbox.com/s/9taqybb7m22dylg/HGC_2018_Phase2.zip?dl=0">2018 HGC Phase 2</a> - Includes all regions. Regular season games and tournaments from Phase 2 will be here. Might release a combined database at some point.</li></ul>
+<p>Extract the directory and set your database path to the folder that has all of the <code>.ldb</code> folders in it. Congrats! You're now a stats wizard.</p>
+<h2 id="loading-comparison-databases">Loading Comparison Databases</h2>
+<p>Stats of the Storm 0.5.0+ allows you to load data from external databases to compare your stats against the stats in that database. This can be useful if you'd like to compare your stats vs the HGC player stats database without having to load your stats into the HGC database.</p>
+<p>To do this, load a database in the Settings page with the &quot;Import&quot; button under &quot;External Comparison DB&quot;. Select a database folder and set a name for the database. If successful, the imported database will show up under &quot;Cached Collections&quot; in the settings page. From there you can update or delete the database. Note that if you'd like to re-import the database after updating it, you should use the corresponding &quot;Update&quot; button.</p>
+<p>Collections in the cached database will then show up as options in the Player Details &gt; Compare To Collection Average panel.</p>
+<p><a href="https://ebshimizu.github.io/stats-of-the-storm/">Back</a></p>
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="alias.html"><span class="pager-label">← Previous</span><span class="pager-title">Aliases</span></a><a class="pager-link next" href="uninstall.html"><span class="pager-label">Next →</span><span class="pager-title">Uninstalling</span></a></nav>
+        <footer class="doc-foot">
+          <span>Source <code>docs/external-db.md</code></span>
+          <span>Rebuild with <code>node scripts/build-docs.js</code></span>
+        </footer>
+      </article>
+      <nav class="toc"><div class="toc-title">On this page</div><ul class="toc-list"><li><a href="#loading-comparison-databases">Loading Comparison Databases</a></li></ul></nav>
+    </div>
+  </div>
+</div>
+<div class="gs" id="global-search" hidden>
+  <div class="gs-backdrop" data-search-close></div>
+  <div class="gs-dialog" role="dialog" aria-modal="true" aria-label="Global search">
+    <div class="gs-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input class="gs-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search titles, sections and content…" aria-label="Search titles, sections and content…">
+      <button class="gs-close" type="button" data-search-close aria-label="Close">Esc</button>
+    </div>
+    <div class="gs-filters">
+      <button class="gs-chip is-on" type="button" data-scope="current">English docs</button>
+      <button class="gs-chip" type="button" data-scope="all">Both languages</button>
+      <span class="gs-count"></span>
+    </div>
+    <div class="gs-results" role="listbox"></div>
+    <div class="gs-foot"><span>↑↓ to select</span><span>Enter to open</span><span>Esc to close</span></div>
+  </div>
+</div>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/doc.js"></script>
+</body>
+</html>

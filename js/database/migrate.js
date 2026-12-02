@@ -1,4 +1,4 @@
-module.exports = function (DB, callback) {
+module.exports = function (DB, Heroes, callback) {
   // DATABASE MIGRATIONS
   function migrateVersion1ToVersion2() {
     let text = `The parser has been updated to version 2, which means that you will need to
@@ -148,6 +148,127 @@ module.exports = function (DB, callback) {
       { sticky: true, class: 'positive' },
     );
     DB.setDBVersion(7, checkDBVersion(7));
+  }
+
+  // version 8 repairs documents that were imported before a hero was added to
+  // the parser's attribute table, which left their hero name undefined
+  function migrateVersion7ToVersion8() {
+    setLoadMessage('Updating DB Version 7 to Version 8');
+
+    DB._db.heroData.find({ internalHeroName: { $exists: true }, hero: { $exists: false } }, function (err, docs) {
+      if (err) {
+        console.log(err);
+        finishVersion7To8Migration([]);
+        return;
+      }
+
+      let remaining = docs;
+      let affectedMatches = [];
+
+      const updateNextHero = function () {
+        if (remaining.length === 0) {
+          finishVersion7To8Migration(affectedMatches);
+          return;
+        }
+
+        const doc = remaining.pop();
+        const hero = Heroes.heroNameFromUnit(doc.internalHeroName);
+        if (!hero) {
+          updateNextHero();
+          return;
+        }
+
+        if (doc.matchID) affectedMatches.push(doc.matchID);
+
+        doc.hero = hero;
+        DB._db.heroData.update({ _id: doc._id }, doc, {}, updateNextHero);
+      };
+
+      updateNextHero();
+    });
+  }
+
+  function finishVersion7To8Migration(affectedMatches) {
+    const ids = [];
+    for (const matchID of affectedMatches) {
+      if (ids.indexOf(matchID) === -1) ids.push(matchID);
+    }
+
+    let remaining = ids;
+    const updateNextMatch = function () {
+      if (remaining.length === 0) {
+        setLoadMessage('Version 8 Upgrade Complete');
+        DB.setDBVersion(8, checkDBVersion(8));
+        return;
+      }
+
+      const matchID = remaining.pop();
+      DB._db.matches.findOne({ _id: matchID }, function (err, match) {
+        if (err || !match) {
+          updateNextMatch();
+          return;
+        }
+
+        DB._db.heroData.find({ matchID: matchID }, function (err2, heroes) {
+          if (err2 || !heroes) {
+            updateNextMatch();
+            return;
+          }
+
+          const heroByToon = {};
+          for (const h of heroes) {
+            if (h.ToonHandle && h.hero) heroByToon[h.ToonHandle] = h.hero;
+          }
+
+          let changed = false;
+          const teamKeys = match.teams ? Object.keys(match.teams) : [];
+          for (const key of teamKeys) {
+            const team = match.teams[key];
+            if (!team || !team.heroes || !team.ids) continue;
+            for (let i = 0; i < team.heroes.length; i++) {
+              if (!team.heroes[i] && heroByToon[team.ids[i]]) {
+                team.heroes[i] = heroByToon[team.ids[i]];
+                changed = true;
+              }
+            }
+          }
+
+          if (!changed) {
+            updateNextMatch();
+            return;
+          }
+
+          // rebuild the flat hero list used by match searches
+          const allHeroes = [];
+          for (const key of teamKeys) {
+            const team = match.teams[key];
+            if (!team || !team.heroes) continue;
+            for (const h of team.heroes) allHeroes.push(h);
+          }
+
+          // fill in missing draft picks for the affected team
+          if (match.picks && match.picks['0'] && match.picks['1']) {
+            for (const key of ['0', '1']) {
+              const picks = match.picks[key];
+              const teamHeroes = match.teams[key].heroes;
+              for (let i = 0; i < picks.length; i++) {
+                if (!picks[i]) {
+                  const missing = teamHeroes.filter(function (h) {
+                    return h && picks.indexOf(h) === -1;
+                  })[0];
+                  if (missing) picks[i] = missing;
+                }
+              }
+            }
+          }
+
+          match.heroes = allHeroes;
+          DB._db.matches.update({ _id: matchID }, match, {}, updateNextMatch);
+        });
+      });
+    };
+
+    updateNextMatch();
   }
 
   function updateMatchToVersion3(match, remaining) {
@@ -428,6 +549,9 @@ module.exports = function (DB, callback) {
         return;
       } else if (dbVer === 6) {
         migrateVersion6ToVersion7();
+        return;
+      } else if (dbVer === 7) {
+        migrateVersion7ToVersion8();
         return;
       }
     } else if (dbVer > Parser.VERSION) {

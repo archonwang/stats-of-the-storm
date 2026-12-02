@@ -163,6 +163,14 @@ function initSettingsPage() {
   });
   $('#settings-new-collection-button').click(addNewCollection);
 
+  // 界面语言
+  $('#settings-language-select').dropdown({
+    onChange: function (value) {
+      if (value && value !== I18n.language) I18n.setLanguage(value);
+    },
+  });
+  $('#settings-language-select').dropdown('set selected', I18n.language);
+
   $('#settings-page-content table').floatThead({
     scrollContainer: closestWrapper,
     autoReflow: true,
